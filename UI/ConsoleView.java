@@ -54,7 +54,7 @@ public class ConsoleView implements GameView
         return sb.toString();
     }
 
-    // Znak pojedynczego pola: '□' jasne, '■' wolne ciemne, 'w'/'b' pion, 'W'/'B' damka.
+    // Znak pojedynczego pola: '□' jasne, '■' wolne ciemne, 'c'/'b' pion, 'C'/'B' damka.
     private char symbolAt(Board board, int row, int col)
     {
         Field field = board.getField(row, col);
@@ -63,7 +63,7 @@ public class ConsoleView implements GameView
         if (field.isEmpty()) return '■';        // wolne ciemne pole (pełny prostokąt)
 
         Piece piece = field.getPiece();
-        char base = piece.getColor() ? 'b' : 'w';              // true = czarne, false = białe
+        char base = piece.getColor() ? 'c' : 'b';              // true = czarne, false = białe
         return piece.getType() ? Character.toUpperCase(base) : base; // damka = wielka litera
     }
 }
