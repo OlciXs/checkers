@@ -52,7 +52,7 @@ public class Board
             else if (f.isEmpty()) sb.append('.');          // wolne ciemne
             else {
                 Piece p = f.getPiece();
-                char ch = p.getColor() ? 'b' : 'w';        // true = czarne
+                char ch = p.getColor() ? 'c' : 'b';        // true = czarne, false = białe
                 if (p.getType()) ch = Character.toUpperCase(ch); // damka
                 sb.append(ch);
             }
@@ -70,7 +70,7 @@ public class Board
                 char ch = s.charAt(i);
                 if (ch == '.' || ch == '-') f.setPiece(null);
                 else {
-                    boolean color = (Character.toLowerCase(ch) == 'b');
+                    boolean color = (Character.toLowerCase(ch) == 'c'); // 'c' = czarne
                     boolean type  = Character.isUpperCase(ch);
                     f.setPiece(new Piece(color, type));
                 }

@@ -23,6 +23,9 @@ public class GameClient {
                             String[] p = line.split(" ", 3);
                             String turn = p[1].equals("black") ? "Czarne" : "Białe";
                             view.render(Board.decode(p[2]), turn);
+                        } else if (line.startsWith("COLOR ")) {
+                            boolean black = line.substring(6).trim().equals("black");
+                            view.showMessage("Jesteś: " + (black ? "czarne" : "białe"));
                         } else if (line.startsWith("ERROR ")) {
                             view.showMessage(line.substring(6));
                         } else {

@@ -11,6 +11,7 @@ public class GameRoom
     public synchronized void join(ClientHandler h) {
         if (players.size() >= 2) { h.send("ERROR Gra jest pelna."); return; }
         h.setColor(!players.isEmpty());        // 1. = białe (false), 2. = czarne (true)
+        h.send("COLOR " + (h.getColor() ? "black" : "white"));  // poinformuj o kolorze
         players.add(h);
         if (players.size() == 2) { broadcast("START"); broadcastState(); }
         else h.send("WAITING");
