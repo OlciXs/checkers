@@ -42,4 +42,39 @@ public class Board
     {
         this.fields[row][col].setPiece(null);
     }
+
+    public String encode() {
+    StringBuilder sb = new StringBuilder(64);
+    for (int r = 0; r < 8; r++)
+        for (int c = 0; c < 8; c++) {
+            Field f = fields[r][c];
+            if (f == null) sb.append('-');                 // jasne pole
+            else if (f.isEmpty()) sb.append('.');          // wolne ciemne
+            else {
+                Piece p = f.getPiece();
+                char ch = p.getColor() ? 'b' : 'w';        // true = czarne
+                if (p.getType()) ch = Character.toUpperCase(ch); // damka
+                sb.append(ch);
+            }
+        }
+    return sb.toString();
+    }
+
+    public static Board decode(String s) {
+        Board b = new Board();                                 // tworzy ciemne pola
+        int i = 0;
+        for (int r = 0; r < 8; r++)
+            for (int c = 0; c < 8; c++, i++) {
+                Field f = b.fields[r][c];
+                if (f == null) continue;                       // jasne — pomijam
+                char ch = s.charAt(i);
+                if (ch == '.' || ch == '-') f.setPiece(null);
+                else {
+                    boolean color = (Character.toLowerCase(ch) == 'b');
+                    boolean type  = Character.isUpperCase(ch);
+                    f.setPiece(new Piece(color, type));
+                }
+            }
+        return b;
+    }
 }
