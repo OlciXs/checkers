@@ -1,27 +1,5 @@
 package logic;
 
-class Piece
-{
-    private boolean color;  // 0 -> white, 1 -> black
-    private boolean type;   // 0 -> normal, 1 -> dama
-    
-    Piece(boolean color, boolean type)
-    {
-        this.color = color;
-        this.type = type;
-    }
-
-    public boolean getColor()
-    {
-        return this.color;
-    }
-
-    public boolean getType()
-    {
-        return this.type;
-    }
-}
-
 public class Field
 {
     private Piece piece;

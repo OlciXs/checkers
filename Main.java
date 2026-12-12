@@ -30,27 +30,31 @@ public class Main {
         return new int[] { rowFrom, colFrom, rowTo, colTo };
     }
 
-public static void main(String[] args) {
-    Observer observer = new Observer();
-    boolean turn = false;                           // false = białe zaczynają
+    public static void main(String[] args) {
+        Observer observer = new Observer();
+        ConsoleView view = new ConsoleView();
+        boolean turn = false;                           // false = białe zaczynają
 
-    try (Scanner scanner = new Scanner(System.in)) {
-        while (true) {
-            System.out.print((turn == false ? "Białe" : "Czarne") + " - podaj ruch (np. A3-B4): ");
-            int[] c = validate(scanner.nextLine());
+        view.render(observer.getBoard(), "Białe");      // plansza początkowa
 
-            if (c.length == 0) {
-                System.out.println("Zły format. Użyj np. A3-B4");
-                continue;
+        try (Scanner scanner = new Scanner(System.in)) {
+            while (scanner.hasNextLine()) {
+                System.out.print((turn == false ? "Białe" : "Czarne") + " - podaj ruch (np. A3-B4): ");
+                int[] c = validate(scanner.nextLine());
+
+                if (c == null) {
+                    view.showMessage("Zły format. Użyj np. A3-B4");
+                    continue;
+                }
+
+                if (!observer.moveObserver(c[0], c[1], c[2], c[3], turn)) {
+                    view.showMessage("Ruch niedozwolony.");
+                    continue;
+                }
+
+                turn = !turn;             // zmiana tury po udanym ruchu
+                view.render(observer.getBoard(), turn ? "Czarne" : "Białe");
             }
-
-            if (!observer.moveObserver(c[0], c[1], c[2], c[3], turn)) {
-                System.out.println("Ruch niedozwolony.");
-                continue;
-            }
-
-            turn = (turn == false) ? true : false;             // zmiana tury po udanym ruchu
         }
     }
-}
 }
