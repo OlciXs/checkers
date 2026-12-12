@@ -1,5 +1,5 @@
-import logic.*;
 import java.util.Scanner;
+import logic.*;
 
 public class Main {
 
@@ -45,19 +45,22 @@ public class Main {
 
         view.render(observer.getBoard(), "Białe");  // plansza początkowa
 
+
+        System.out.print((turn ? "Czarne" : "Białe") + " - podaj ruch (np. A3-B4): ");
         try (Scanner scanner = new Scanner(System.in)) {
             while (scanner.hasNextLine()) {
-                System.out.print((turn ? "Czarne" : "Białe") + " - podaj ruch (np. A3-B4): ");
                 try {
                     int[] c = validate(scanner.nextLine());
                     observer.moveObserver(c[0], c[1], c[2], c[3], turn);
                     turn = !turn;                   // zmiana tury, gdy nie było wyjątku
                 } catch (GameException e) {
                     view.showMessage(e.getMessage());   // komunikat z ErrorType
+                    System.out.print((turn ? "Czarne" : "Białe") + " - podaj ruch (np. A3-B4): ");
                     continue;
                 }
 
                 view.render(observer.getBoard(), turn ? "Czarne" : "Białe");
+                System.out.print((turn ? "Czarne" : "Białe") + " - podaj ruch (np. A3-B4): ");
             }
         }
     }

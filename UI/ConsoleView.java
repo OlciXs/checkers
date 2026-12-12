@@ -40,7 +40,7 @@ public class ConsoleView implements GameView
     {
         StringBuilder sb = new StringBuilder();
 
-        sb.append("  A B C D E F G H\n");
+        sb.append("\n  A B C D E F G H\n");
         for (int row = 7; row >= 0; row--)
         {
             sb.append(row + 1).append(' ');
