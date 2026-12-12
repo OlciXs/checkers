@@ -14,7 +14,7 @@ public class Observer {
 
 
 public synchronized boolean captureObserver(int fromRow, int fromCol,
-                                    int toRow, int toCol, int turn) {
+                                    int toRow, int toCol, boolean turn) {
 
     if (!basicChecks(fromRow, fromCol, toRow, toCol, turn)) return false;
 
@@ -36,7 +36,7 @@ public synchronized boolean captureObserver(int fromRow, int fromCol,
 
 
 public synchronized boolean moveObserver(int fromRow, int fromCol,
-                                 int toRow, int toCol, int turn) {
+                                 int toRow, int toCol, boolean turn) {
 
     if (!basicChecks(fromRow, fromCol, toRow, toCol, turn)) return false;
 
@@ -45,7 +45,7 @@ public synchronized boolean moveObserver(int fromRow, int fromCol,
 
     if (Math.abs(dRow) == 1 && Math.abs(dCol) == 1) {
         // ruch zwykły: tylko do przodu (biały +1, czarny -1)
-        int direction = (turn == 0) ? 1 : -1;
+        int direction = (turn == false) ? 1 : -1;
         if (dRow != direction) return false;
         board.move(fromRow, fromCol, toRow, toCol);
 
@@ -63,7 +63,7 @@ public synchronized boolean moveObserver(int fromRow, int fromCol,
 
 // Wspólne sprawdzenia dla move i capture
 private boolean basicChecks(int fromRow, int fromCol,
-                            int toRow, int toCol, int turn) {
+                            int toRow, int toCol, boolean turn) {
     Field from = board.getField(fromRow, fromCol);
     Field to   = board.getField(toRow, toCol);
 
