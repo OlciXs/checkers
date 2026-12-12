@@ -5,7 +5,7 @@ public class Observer {
     private final Board board;
 
     public Observer() {
-        this.board = BoardFactory.createInitial(); // inicjalizacja board w zamysle jest to plansza startowa
+        this.board = new Board(); 
     }
 
     // WYJŚCIE: plansza dla main
