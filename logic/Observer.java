@@ -73,3 +73,4 @@ private boolean basicChecks(int fromRow, int fromCol,
     if (!to.isEmpty()) return false;                       // TO zajęte
     return true;
 }
+}
