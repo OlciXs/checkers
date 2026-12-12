@@ -1,6 +1,6 @@
 import java.util.Scanner;
-
 import logic.*;
+import ui.ConsoleView;
 
 public class Main {
 

@@ -1,3 +1,4 @@
+package ui;
 import logic.Board;
 import logic.Field;
 import logic.Piece;

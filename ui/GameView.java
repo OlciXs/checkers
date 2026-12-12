@@ -1,3 +1,4 @@
+package ui;
 import logic.Board;
 
 public interface GameView {
