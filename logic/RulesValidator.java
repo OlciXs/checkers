@@ -1,10 +1,11 @@
 package logic;
 
-public class Observer {
+// Walidator reguł gry (nie mylić ze wzorcem Observer — patrz GameListener).
+public class RulesValidator {
 
     private final Board board;
 
-    public Observer() {
+    public RulesValidator() {
         this.board = new Board(); 
     }
 
@@ -13,7 +14,7 @@ public class Observer {
 
 
 
-    public synchronized boolean captureObserver(int fromRow, int fromCol,
+    public synchronized boolean validateCapture(int fromRow, int fromCol,
                                         int toRow, int toCol, boolean turn) throws GameException {
 
         basicChecks(fromRow, fromCol, toRow, toCol, turn);
@@ -35,7 +36,7 @@ public class Observer {
 
 
 
-    public synchronized boolean moveObserver(int fromRow, int fromCol,
+    public synchronized boolean validateMove(int fromRow, int fromCol,
                                     int toRow, int toCol, boolean turn) throws GameException {
 
     basicChecks(fromRow, fromCol, toRow, toCol, turn);
@@ -50,8 +51,8 @@ public class Observer {
             board.move(fromRow, fromCol, toRow, toCol);
 
         } else if (Math.abs(dRow) == 2 && Math.abs(dCol) == 2) {
-            // bicie: capture() sprawdza i usuwa zbitego
-            if (!captureObserver(fromRow, fromCol, toRow, toCol, turn));
+            // bicie: validateCapture() sprawdza i usuwa zbitego
+            validateCapture(fromRow, fromCol, toRow, toCol, turn);
             board.move(fromRow, fromCol, toRow, toCol);
 
         } else {

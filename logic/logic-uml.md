@@ -28,22 +28,31 @@ classDiagram
         +getType() boolean
     }
 
-    class Observer {
+    class RulesValidator {
         -Board board
-        +Observer()
+        +RulesValidator()
         +getBoard() Board
-        +captureObserver(int fromRow, int fromCol, int toRow, int toCol, boolean turn) boolean
-        +moveObserver(int fromRow, int fromCol, int toRow, int toCol, boolean turn) boolean
+        +validateCapture(int fromRow, int fromCol, int toRow, int toCol, boolean turn) boolean
+        +validateMove(int fromRow, int fromCol, int toRow, int toCol, boolean turn) boolean
         -basicChecks(int fromRow, int fromCol, int toRow, int toCol, boolean turn) void
     }
 
+    class GameListener {
+        <<interface>>
+        +onStateChanged(Board board, boolean turn) void
+    }
+
     class GameSession {
-        -Observer observer
+        -RulesValidator validator
+        -List~GameListener~ listeners
         -boolean turn
         +getBoard() Board
         +getTurn() boolean
         +turnName() String
-        +applyMove(int fromRow, int fromColum, int toRow, int toColumn) void
+        +addListener(GameListener listener) void
+        +removeListener(GameListener listener) void
+        +applyMove(int fromRow, int fromCol, int toRow, int toCol) void
+        -notifyListeners(Board board, boolean turn) void
     }
 
     class MoveValidator {
@@ -71,16 +80,27 @@ classDiagram
         +getMessage() String
     }
 
+    class GameRoom {
+        -GameSession game
+        -List~ClientHandler~ players
+        +join(ClientHandler h) void
+        +handleMove(ClientHandler from, String moveText) void
+        +onStateChanged(Board board, boolean turn) void
+        +leave(ClientHandler h) void
+    }
+
     Exception <|-- GameException
 
-    GameSession *-- Observer : observer
-    Observer *-- Board : board
+    GameSession o-- "0..*" GameListener : powiadamia
+    GameListener <|.. GameRoom : implementuje
+    GameSession *-- RulesValidator : validator
+    RulesValidator *-- Board : board
     Board "1" *-- "32" Field : fields
     Field "1" o-- "0..1" Piece : piece
     GameException --> ErrorType : type
 
     Board ..> Piece : tworzy w decode
-    Observer ..> GameException : rzuca
+    RulesValidator ..> GameException : rzuca
     GameSession ..> GameException : rzuca
     MoveValidator ..> GameException : rzuca
     MoveValidator ..> ErrorType : używa

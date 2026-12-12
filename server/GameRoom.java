@@ -1,16 +1,27 @@
 package server;
-import logic.*;
+
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import logic.*;
 
-public class GameRoom
+public class GameRoom implements GameListener
 {
     private final GameSession game = new GameSession();
     private final List<ClientHandler> players = new CopyOnWriteArrayList<>();
 
+    public GameRoom() {
+        game.addListener(this);     // Observer: pokój nasłuchuje zmian stanu gry
+    }
+
     public synchronized void join(ClientHandler h) {
-        if (players.size() >= 2) { h.send("ERROR Gra jest pelna."); return; }
-        h.setColor(!players.isEmpty());        // 1. = białe (false), 2. = czarne (true)
+        boolean whiteTaken = false, blackTaken = false;
+        for (ClientHandler p : players) {
+            if (p.getColor()) blackTaken = true;
+            else whiteTaken = true;
+        }
+        if (whiteTaken && blackTaken) { h.send("ERROR Gra jest pelna."); return; }
+
+        h.setColor(whiteTaken);     // wolne białe -> false, inaczej czarne -> true
         h.send("COLOR " + (h.getColor() ? "black" : "white"));  // poinformuj o kolorze
         players.add(h);
         if (players.size() == 2) { broadcast("START"); broadcastState(); }
@@ -30,11 +41,17 @@ public class GameRoom
         {
             int[] c = MoveValidator.validate(moveText);
             game.applyMove(c[0], c[1], c[2], c[3]);
-            broadcastState();
         } catch (GameException e) {
             from.send("ERROR " + e.getMessage());
         }
     }
+
+    // Observer: reagujemy na zmianę stanu gry i rozgłaszamy ją do klientów.
+    @Override
+    public void onStateChanged(Board board, boolean turn) {
+        broadcast("STATE " + (turn ? "black" : "white") + " " + board.encode());
+    }
+
     public synchronized void leave(ClientHandler h) { players.remove(h); }
 
     private void broadcastState()

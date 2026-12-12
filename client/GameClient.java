@@ -1,9 +1,9 @@
 package client;
-import logic.Board;
-import ui.ConsoleView;
 import java.io.*;
 import java.net.Socket;
 import java.util.Scanner;
+import logic.Board;
+import ui.ConsoleView;
 
 public class GameClient {
     public static void main(String[] args) throws IOException {
@@ -12,7 +12,7 @@ public class GameClient {
 
         try (Socket socket = new Socket(host, port)) {
             BufferedReader in  = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-            PrintWriter    out = new PrintWriter(socket.getOutputStream(), true);
+            PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
             ConsoleView view = new ConsoleView();
 
             Thread reader = new Thread(() -> {

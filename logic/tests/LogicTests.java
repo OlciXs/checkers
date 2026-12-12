@@ -10,15 +10,15 @@ public class LogicTests {
     static int passed = 0;
     static int failed = 0;
 
-    static Observer observer;
+    static RulesValidator validator;
     static Board board;
 
     interface TestBody { void run() throws Exception; }
 
     // Tworzy swieza gre i uruchamia jeden test, wypisuje wynik.
     static void run(String name, TestBody body) {
-        observer = new Observer();
-        board = observer.getBoard();
+        validator = new RulesValidator();
+        board = validator.getBoard();
         try {
             body.run();
             passed++;
@@ -92,14 +92,14 @@ public class LogicTests {
 
         // Bialy idzie do przodu o jedno pole.
         run("ruch: bialy do przodu", () -> {
-            check(observer.moveObserver(2, 0, 3, 1, WHITE), "ruch powinien sie udac");
+            check(validator.validateMove(2, 0, 3, 1, WHITE), "ruch powinien sie udac");
             check(board.getField(2, 0).isEmpty(), "zrodlo puste");
             check(board.getField(3, 1).getPiece().getColor() == WHITE, "bialy na (3,1)");
         });
 
         // Czarny idzie do przodu (rzad maleje).
         run("ruch: czarny do przodu", () -> {
-            check(observer.moveObserver(5, 1, 4, 2, BLACK), "ruch powinien sie udac");
+            check(validator.validateMove(5, 1, 4, 2, BLACK), "ruch powinien sie udac");
             check(board.getField(4, 2).getPiece().getColor() == BLACK, "czarny na (4,2)");
         });
 
@@ -107,37 +107,37 @@ public class LogicTests {
 
         // Ruch do tylu -> WRONG_DIRECTION.
         run("ruch: do tylu -> WRONG_DIRECTION", () -> {
-            observer.moveObserver(2, 0, 3, 1, WHITE);
-            expectError(ErrorType.WRONG_DIRECTION, () -> observer.moveObserver(3, 1, 2, 0, WHITE));
+            validator.validateMove(2, 0, 3, 1, WHITE);
+            expectError(ErrorType.WRONG_DIRECTION, () -> validator.validateMove(3, 1, 2, 0, WHITE));
         });
 
         // Ruch z pustego pola -> NO_PIECE.
         run("ruch: z pustego pola -> NO_PIECE", () ->
-            expectError(ErrorType.NO_PIECE, () -> observer.moveObserver(3, 1, 4, 2, WHITE)));
+            expectError(ErrorType.NO_PIECE, () -> validator.validateMove(3, 1, 4, 2, WHITE)));
 
         // Ruch pionkiem przeciwnika -> NOT_YOUR_PIECE.
         run("ruch: cudzy pionek -> NOT_YOUR_PIECE", () ->
-            expectError(ErrorType.NOT_YOUR_PIECE, () -> observer.moveObserver(2, 0, 3, 1, BLACK)));
+            expectError(ErrorType.NOT_YOUR_PIECE, () -> validator.validateMove(2, 0, 3, 1, BLACK)));
 
         // Ruch na jasne pole -> LIGHT_SQUARE.
         run("ruch: na jasne pole -> LIGHT_SQUARE", () ->
-            expectError(ErrorType.LIGHT_SQUARE, () -> observer.moveObserver(2, 0, 3, 2, WHITE)));
+            expectError(ErrorType.LIGHT_SQUARE, () -> validator.validateMove(2, 0, 3, 2, WHITE)));
 
         // Ruch na zajete pole -> TARGET_OCCUPIED.
         run("ruch: na zajete pole -> TARGET_OCCUPIED", () ->
-            expectError(ErrorType.TARGET_OCCUPIED, () -> observer.moveObserver(1, 1, 2, 0, WHITE)));
+            expectError(ErrorType.TARGET_OCCUPIED, () -> validator.validateMove(1, 1, 2, 0, WHITE)));
 
         // Zly dystans (1 w rzedzie, 3 w kolumnie) -> ILLEGAL_MOVE.
         run("ruch: zly dystans -> ILLEGAL_MOVE", () ->
-            expectError(ErrorType.ILLEGAL_MOVE, () -> observer.moveObserver(2, 0, 3, 3, WHITE)));
+            expectError(ErrorType.ILLEGAL_MOVE, () -> validator.validateMove(2, 0, 3, 3, WHITE)));
 
         // BICIE
 
         // Pelne bicie: bialy (3,3) bije czarnego (4,4) i laduje na (5,5).
         run("bicie: usuwa przeciwnika i przesuwa pionek", () -> {
-            observer.moveObserver(2, 2, 3, 3, WHITE);
-            observer.moveObserver(5, 5, 4, 4, BLACK);
-            check(observer.moveObserver(3, 3, 5, 5, WHITE), "bicie powinno sie udac");
+            validator.validateMove(2, 2, 3, 3, WHITE);
+            validator.validateMove(5, 5, 4, 4, BLACK);
+            check(validator.validateMove(3, 3, 5, 5, WHITE), "bicie powinno sie udac");
             check(board.getField(4, 4).isEmpty(), "zbity pionek powinien zniknac");
             check(board.getField(3, 3).isEmpty(), "pole startowe powinno byc puste");
             check(board.getField(5, 5).getPiece().getColor() == WHITE, "bialy na (5,5)");
@@ -145,27 +145,27 @@ public class LogicTests {
 
         // Skok nad pustym polem -> NOTHING_TO_CAPTURE.
         run("bicie: nad pustym polem -> NOTHING_TO_CAPTURE", () ->
-            expectError(ErrorType.NOTHING_TO_CAPTURE, () -> observer.moveObserver(2, 2, 4, 4, WHITE)));
+            expectError(ErrorType.NOTHING_TO_CAPTURE, () -> validator.validateMove(2, 2, 4, 4, WHITE)));
 
         // Skok nad wlasnym pionkiem -> NOTHING_TO_CAPTURE, pionek zostaje.
         run("bicie: nad wlasnym pionkiem -> NOTHING_TO_CAPTURE", () -> {
-            expectError(ErrorType.NOTHING_TO_CAPTURE, () -> observer.moveObserver(1, 1, 3, 3, WHITE));
+            expectError(ErrorType.NOTHING_TO_CAPTURE, () -> validator.validateMove(1, 1, 3, 3, WHITE));
             check(!board.getField(2, 2).isEmpty(), "wlasny pionek nie moze zniknac");
         });
 
-        // captureObserver sam usuwa zbitego, ale NIE przesuwa atakujacego.
-        run("captureObserver: usuwa zbitego, nie rusza atakujacego", () -> {
-            observer.moveObserver(2, 2, 3, 3, WHITE);
-            observer.moveObserver(5, 5, 4, 4, BLACK);
-            check(observer.captureObserver(3, 3, 5, 5, WHITE), "powinno zwrocic true");
+        // validateCapture sam usuwa zbitego, ale NIE przesuwa atakujacego.
+        run("validateCapture: usuwa zbitego, nie rusza atakujacego", () -> {
+            validator.validateMove(2, 2, 3, 3, WHITE);
+            validator.validateMove(5, 5, 4, 4, BLACK);
+            check(validator.validateCapture(3, 3, 5, 5, WHITE), "powinno zwrocic true");
             check(board.getField(4, 4).isEmpty(), "zbity pionek powinien zniknac");
             check(!board.getField(3, 3).isEmpty(), "atakujacy zostaje na (3,3)");
             check(board.getField(5, 5).isEmpty(), "(5,5) nadal puste");
         });
 
-        // captureObserver dla ruchu o 1 pole -> ILLEGAL_MOVE.
-        run("captureObserver: ruch o 1 pole -> ILLEGAL_MOVE", () ->
-            expectError(ErrorType.ILLEGAL_MOVE, () -> observer.captureObserver(2, 0, 3, 1, WHITE)));
+        // validateCapture dla ruchu o 1 pole -> ILLEGAL_MOVE.
+        run("validateCapture: ruch o 1 pole -> ILLEGAL_MOVE", () ->
+            expectError(ErrorType.ILLEGAL_MOVE, () -> validator.validateCapture(2, 0, 3, 1, WHITE)));
 
         System.out.println();
         System.out.println("Zaliczone: " + passed + ", niezaliczone: " + failed);

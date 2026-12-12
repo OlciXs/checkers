@@ -1,17 +1,40 @@
 package logic;
 
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+// Subject we wzorcu Observer
 public class GameSession {
-    private final Observer observer = new Observer();
+
+    private final RulesValidator validator = new RulesValidator();
+    private final List<GameListener> listeners = new CopyOnWriteArrayList<>();
     private boolean turn = false;            // false = białe, true = czarne
 
-    public synchronized Board getBoard() { return observer.getBoard(); }
+    public synchronized Board getBoard() { return validator.getBoard(); }
     public synchronized boolean getTurn() { return turn; }
     public synchronized String turnName() { return turn ? "Czarne" : "Białe"; }
 
-    // zmienia stan gry
-    public synchronized void applyMove(int fromRow, int fromColum, int toRow, int toColumn) throws GameException
+    public void addListener(GameListener listener) { listeners.add(listener); }
+    public void removeListener(GameListener listener) { listeners.remove(listener); }
+
+    public void applyMove(int fromRow, int fromColumn, int toRow, int toColumn) throws GameException
     {
-        observer.moveObserver(fromRow, fromColum, toRow, toColumn, turn);
-        turn = !turn;                        // zmiana tury
+        Board board;
+        boolean currentTurn;
+
+        synchronized (this) {
+            validator.validateMove(fromRow, fromColumn, toRow, toColumn, turn);
+            turn = !turn;                    // zmiana tury
+            board = validator.getBoard();
+            currentTurn = turn;
+        }
+
+        notifyListeners(board, currentTurn); // powiadom dopiero po udanym ruchu
+    }
+
+    private void notifyListeners(Board board, boolean turn) {
+        for (GameListener listener : listeners) {
+            listener.onStateChanged(board, turn);
+        }
     }
 }
