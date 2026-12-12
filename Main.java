@@ -3,13 +3,19 @@ import java.util.Scanner;
 
 public class Main {
 
-    static int[] validate(String text) {
-        if (text == null) return null;
+    // Sprawdza format "A1-B2" i zamienia na {rowFrom, colFrom, rowTo, colTo} (0-7).
+    // Przy złym formacie rzuca GameException(INVALID_FORMAT).
+    static int[] validate(String text) throws GameException {
+        if (text == null) {
+            throw new GameException(ErrorType.INVALID_FORMAT);
+        }
 
         text = text.trim().toUpperCase(); // "a1-b2" też zadziała
 
         // dokładnie 5 znaków: litera, cyfra, '-', litera, cyfra
-        if (text.length() != 5 || text.charAt(2) != '-') return null;
+        if (text.length() != 5 || text.charAt(2) != '-') {
+            throw new GameException(ErrorType.INVALID_FORMAT);
+        }
 
         char colFromChar = text.charAt(0);
         char rowFromChar = text.charAt(1);
@@ -17,12 +23,14 @@ public class Main {
         char rowToChar   = text.charAt(4);
 
         // litery tylko A-H, cyfry tylko 1-8
-        if (colFromChar < 'A' || colFromChar > 'H') return null;
-        if (colToChar   < 'A' || colToChar   > 'H') return null;
-        if (rowFromChar < '1' || rowFromChar > '8') return null;
-        if (rowToChar   < '1' || rowToChar   > '8') return null;
+        if (colFromChar < 'A' || colFromChar > 'H'
+         || colToChar   < 'A' || colToChar   > 'H'
+         || rowFromChar < '1' || rowFromChar > '8'
+         || rowToChar   < '1' || rowToChar   > '8') {
+            throw new GameException(ErrorType.INVALID_FORMAT);
+        }
 
-        int colFrom = colFromChar - 'A'; //zamiana na 0-7
+        int colFrom = colFromChar - 'A'; // zamiana na 0-7
         int rowFrom = rowFromChar - '1';
         int colTo   = colToChar   - 'A';
         int rowTo   = rowToChar   - '1';
@@ -33,26 +41,22 @@ public class Main {
     public static void main(String[] args) {
         Observer observer = new Observer();
         ConsoleView view = new ConsoleView();
-        boolean turn = false;                           // false = białe zaczynają
+        boolean turn = false;                       // false = białe zaczynają
 
-        view.render(observer.getBoard(), "Białe");      // plansza początkowa
+        view.render(observer.getBoard(), "Białe");  // plansza początkowa
 
         try (Scanner scanner = new Scanner(System.in)) {
             while (scanner.hasNextLine()) {
-                System.out.print((turn == false ? "Białe" : "Czarne") + " - podaj ruch (np. A3-B4): ");
-                int[] c = validate(scanner.nextLine());
-
-                if (c == null) {
-                    view.showMessage("Zły format. Użyj np. A3-B4");
+                System.out.print((turn ? "Czarne" : "Białe") + " - podaj ruch (np. A3-B4): ");
+                try {
+                    int[] c = validate(scanner.nextLine());
+                    observer.moveObserver(c[0], c[1], c[2], c[3], turn);
+                    turn = !turn;                   // zmiana tury, gdy nie było wyjątku
+                } catch (GameException e) {
+                    view.showMessage(e.getMessage());   // komunikat z ErrorType
                     continue;
                 }
 
-                if (!observer.moveObserver(c[0], c[1], c[2], c[3], turn)) {
-                    view.showMessage("Ruch niedozwolony.");
-                    continue;
-                }
-
-                turn = !turn;             // zmiana tury po udanym ruchu
                 view.render(observer.getBoard(), turn ? "Czarne" : "Białe");
             }
         }
