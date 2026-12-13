@@ -52,7 +52,11 @@ public class GameRoom implements GameListener
         broadcast("STATE " + (turn ? "black" : "white") + " " + board.encode());
     }
 
-    public synchronized void leave(ClientHandler h) { players.remove(h); }
+    public synchronized void leave(ClientHandler h) {
+        if (players.remove(h) && !players.isEmpty()) {
+            broadcast("\nTwój przeciwnik wyszedł. Możesz poczekać na nowego gracza lub wyjść z gry.");
+        }
+    }
 
     private void broadcastState()
     {
