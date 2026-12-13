@@ -36,7 +36,6 @@ checkers/
 │   ├── MoveValidator.java    # parsowanie "A3-B4" -> współrzędne
 │   ├── ErrorType.java        # typy błędów
 │   ├── GameException.java    # wyjątek z komunikatem
-│   ├── tests/LogicTests.java # testy jednostkowe
 │   └── logic-uml.md          # diagram klas (Mermaid)
 ├── ui/
 │   ├── GameView.java         # interfejs widoku
@@ -45,8 +44,13 @@ checkers/
 │   ├── GameServer.java       # nasłuchuje na porcie 5000
 │   ├── GameRoom.java         # pokój gry (autorytatywny stan) + Observer
 │   └── ClientHandler.java    # wątek obsługi jednego klienta
-└── client/
-    └── GameClient.java       # klient konsolowy
+├── client/
+│   └── GameClient.java       # klient konsolowy
+├── tests/
+│   ├── LogicTests.java       # testy logiki planszy i ruchów
+│   ├── LogicUnitTests.java   # testy sesji i kodowania planszy
+│   └── ServerTests.java      # testy pokoju i ponownego dołączenia
+└── diagrams/                 # diagramy klas Mermaid
 ```
 
 ## Kompilacja
@@ -54,7 +58,7 @@ checkers/
 Z katalogu `checkers/`:
 
 ```bash
-javac -d out logic/*.java logic/tests/*.java ui/*.java server/*.java client/*.java Main.java
+javac -d out logic/*.java ui/*.java server/*.java client/*.java tests/*.java Main.java
 ```
 
 ## Uruchomienie
@@ -140,7 +144,9 @@ Litery są spójne z UI: `b` = białe, `c` = czarne.
 ## Testy
 
 ```bash
-java -cp out logic.tests.LogicTests
+java -cp out tests.LogicTests
+java -cp out tests.LogicUnitTests
+java -cp out tests.ServerTests
 ```
 
 Testy obejmują m.in.: ustawienie początkowe, ruch do przodu, zły kierunek,
