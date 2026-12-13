@@ -15,9 +15,15 @@ classDiagram
         +decode(String encoded)$ Board
     }
 
-    class GameServer
+    class Socket
+    class GameServer {
+        <<remote>>
+    }
 
-    GameClient ..> ConsoleView : wyswietla stan i komunikaty
-    GameClient ..> Board : dekoduje stan planszy
-    GameClient ..> GameServer : komunikuje sie przez TCP
+    GameClient ..> ConsoleView : wyświetla stan i komunikaty
+    GameClient ..> Board : dekoduje STATE
+    GameClient ..> Socket : łączy się (host:5000)
+    Socket ..> GameServer : TCP
+
+    note for GameClient "wątek czytający STATE + wątek czytający stdin; wysyła MOVE"
 ```

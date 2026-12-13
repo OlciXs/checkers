@@ -19,6 +19,7 @@ classDiagram
     }
 
     class GameRoom {
+        <<Observer>>
         -GameSession game
         -List~ClientHandler~ players
         +GameRoom()
@@ -27,7 +28,7 @@ classDiagram
         +onStateChanged(Board board, boolean turn) void
         +leave(ClientHandler h) void
         -broadcastState() void
-        -broadcast(String message) void
+        -broadcast(String m) void
     }
 
     class GameListener {
@@ -36,10 +37,12 @@ classDiagram
     }
 
     class GameSession {
-        +addListener(GameListener listener) void
-        +applyMove(int fromRow, int fromColumn, int toRow, int toColumn) void
-        +getTurn() boolean
         +getBoard() Board
+        +getTurn() boolean
+        +turnName() String
+        +addListener(GameListener listener) void
+        +removeListener(GameListener listener) void
+        +applyMove(int fromRow, int fromColumn, int toRow, int toColumn) void
     }
 
     class Board {
@@ -51,17 +54,23 @@ classDiagram
     }
 
     class GameException
+    class Socket
     class Thread
 
     Thread <|-- ClientHandler
     GameListener <|.. GameRoom
-    GameServer ..> GameRoom : tworzy jeden pokoj
-    GameServer ..> ClientHandler : uruchamia dla polaczen
+    GameSession o-- "0..*" GameListener : powiadamia
+    GameServer ..> GameRoom : tworzy jeden pokój
+    GameServer ..> ClientHandler : uruchamia dla połączeń
     GameRoom *-- GameSession : game
     GameRoom o-- "0..2" ClientHandler : players
-    ClientHandler --> GameRoom : obsluguje
-    GameSession ..> GameListener : powiadamia
+    ClientHandler --> GameRoom : obsługuje
+    ClientHandler --> Socket : socket
     GameRoom ..> MoveValidator : parsuje ruch
-    GameRoom ..> GameException : obsluguje blad ruchu
-    GameRoom ..> Board : rozglasza stan
+    GameRoom ..> GameException : obsługuje błąd ruchu
+    GameRoom ..> Board : rozgłasza stan
+
+    note for GameServer "port 5000, jeden GameRoom"
+    note for GameRoom "handleMove() odrzuca klientów spoza pokoju; onStateChanged() rozgłasza STATE; leave() informuje pozostałego gracza"
+    note for ClientHandler "jeden wątek na klienta; czyta MOVE"
 ```

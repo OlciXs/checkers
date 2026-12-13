@@ -43,6 +43,7 @@ classDiagram
     }
 
     class GameSession {
+        <<Facade>>
         -RulesValidator validator
         -List~GameListener~ listeners
         -boolean turn
@@ -51,7 +52,7 @@ classDiagram
         +turnName() String
         +addListener(GameListener listener) void
         +removeListener(GameListener listener) void
-        +applyMove(int fromRow, int fromCol, int toRow, int toCol) void
+        +applyMove(int fromRow, int fromColumn, int toRow, int toColumn) void
         -notifyListeners(Board board, boolean turn) void
     }
 
@@ -77,22 +78,13 @@ classDiagram
         NOTHING_TO_CAPTURE
         ILLEGAL_MOVE
         -String message
+        -ErrorType(String message)
         +getMessage() String
-    }
-
-    class GameRoom {
-        -GameSession game
-        -List~ClientHandler~ players
-        +join(ClientHandler h) void
-        +handleMove(ClientHandler from, String moveText) void
-        +onStateChanged(Board board, boolean turn) void
-        +leave(ClientHandler h) void
     }
 
     Exception <|-- GameException
 
     GameSession o-- "0..*" GameListener : powiadamia
-    GameListener <|.. GameRoom : implementuje
     GameSession *-- RulesValidator : validator
     RulesValidator *-- Board : board
     Board "1" *-- "32" Field : fields
@@ -100,8 +92,14 @@ classDiagram
     GameException --> ErrorType : type
 
     Board ..> Piece : tworzy w decode
+    Field ..> Piece : tworzy
+    GameListener ..> Board : otrzymuje
     RulesValidator ..> GameException : rzuca
     GameSession ..> GameException : rzuca
     MoveValidator ..> GameException : rzuca
     MoveValidator ..> ErrorType : używa
+
+    note for Board "encode(): b=białe, c=czarne, .=puste ciemne, -=jasne"
+    note for GameSession "Subject Observera; applyMove(...) rzuca GameException"
+    note for MoveValidator "validate(...) rzuca GameException"
 ```

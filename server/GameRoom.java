@@ -29,6 +29,10 @@ public class GameRoom implements GameListener
     }
 
     public synchronized void handleMove(ClientHandler from, String moveText) {
+        if (!players.contains(from)) {
+            from.send("ERROR Nie jesteś w grze.");
+            return;
+        }
         if (players.size() < 2) { from.send("ERROR Poczekaj na drugiego gracza."); return; }
 
         if (from.getColor() != game.getTurn())

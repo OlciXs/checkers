@@ -35,8 +35,7 @@ checkers/
 │   ├── GameListener.java     # interfejs Observera
 │   ├── MoveValidator.java    # parsowanie "A3-B4" -> współrzędne
 │   ├── ErrorType.java        # typy błędów
-│   ├── GameException.java    # wyjątek z komunikatem
-│   └── logic-uml.md          # diagram klas (Mermaid)
+│   └── GameException.java    # wyjątek z komunikatem
 ├── ui/
 │   ├── GameView.java         # interfejs widoku
 │   └── ConsoleView.java      # widok konsolowy
@@ -50,7 +49,11 @@ checkers/
 │   ├── LogicTests.java       # testy logiki planszy i ruchów
 │   ├── LogicUnitTests.java   # testy sesji i kodowania planszy
 │   └── ServerTests.java      # testy pokoju i ponownego dołączenia
-└── diagrams/                 # diagramy klas Mermaid
+└── diagrams/                 # diagramy UML (Mermaid)
+    ├── logicClasses-uml.md
+    ├── serverClasses-uml.md
+    ├── clientClasses-uml.md
+    └── uiClasses-uml.md
 ```
 
 ## Kompilacja
@@ -166,7 +169,7 @@ cudzy pionek, jasne pole, zajęte pole, bicie, bicie nad pustym/własnym pionkie
 - **Wydzielona walidacja** — `RulesValidator` skupia reguły w jednym miejscu,
   dzięki czemu ten sam silnik działa lokalnie (`Main`) i na serwerze (`GameRoom`).
 
-Diagramy klas:
+Diagramy UML (Mermaid):
 
 - logika: [`diagrams/logicClasses-uml.md`](diagrams/logicClasses-uml.md),
 - serwer: [`diagrams/serverClasses-uml.md`](diagrams/serverClasses-uml.md),
@@ -176,11 +179,19 @@ Diagramy klas:
 ## Uwagi
 
 - Serwer obsługuje jeden pokój (jedną partię) i maksymalnie dwóch graczy.
-- Po wyjściu jednego gracza nowy gracz dostaje **wolny kolor** (np. po wyjściu białego —
-  białe), a nie drugie czarne.
+- Po wyjściu jednego gracza drugi dostaje komunikat „Twój przeciwnik wyszedł…”,
+  a nowy gracz dostaje **wolny kolor** (np. po wyjściu białego — białe), a nie drugie czarne.
 - Rozłączenie gracza jest wykrywane przez `ClientHandler` (`readLine()` zwraca `null`)
   i gracz jest usuwany z pokoju.
-- Stan gry nie jest resetowany po ponownym dołączeniu — partia jest kontynuowana.
+- Ruchy od klientów spoza pokoju (np. trzeciego gracza) są odrzucane komunikatem
+  `ERROR Nie jesteś w grze.`.
+
+## Znane ograniczenia (iteracja 1)
+
+- brak resetu planszy po wyjściu obu graczy — nowa para kontynuuje starą partię;
+  reset jest planowany w kolejnej iteracji,
+- brak wykrywania końca gry (brak pionków / brak legalnych ruchów),
+- tylko pionki i pojedyncze bicia — bez damki, wielokrotnych bić i przymusu bicia.
 
 ## Autorzy
 

@@ -21,6 +21,8 @@ classDiagram
     class Board
 
     GameView <|.. ConsoleView : implementuje
-    GameView ..> Board : wyswietla
+    GameView ..> Board : wyświetla
     ConsoleView ..> Board : rysuje
+
+    note for ConsoleView "render(): plansza + tura; showMessage(): komunikaty"
 ```
