@@ -1,4 +1,4 @@
-package logic.tests;
+package tests;
 
 import logic.*;
 

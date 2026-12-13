@@ -153,10 +153,19 @@ cudzy pionek, jasne pole, zajęte pole, bicie, bicie nad pustym/własnym pionkie
 - **Observer** — `GameSession` jest *Subject*, `GameListener` to interfejs obserwatora,
   a `GameRoom` (serwer) jest konkretnym obserwatorem: po każdym udanym ruchu dostaje
   `onStateChanged(board, turn)` i rozgłasza nowy stan do klientów.
+- **MVC** — Model-View-Controller, model obejmuje stan gry
+  (`Board`, `Field`, `Piece`, `GameSession`) i reguły (`RulesValidator`),
+  widok opisuje `GameView` i implementuje `ConsoleView`, a rolę
+  kontrolera pełnią `Main` w grze lokalnej i `GameRoom` po stronie serwera.
 - **Wydzielona walidacja** — `RulesValidator` skupia reguły w jednym miejscu,
   dzięki czemu ten sam silnik działa lokalnie (`Main`) i na serwerze (`GameRoom`).
 
-Diagram klas: [`logic/logic-uml.md`](logic/logic-uml.md).
+Diagramy klas:
+
+- logika: [`diagrams/logicClasses-uml.md`](diagrams/logicClasses-uml.md),
+- serwer: [`diagrams/serverClasses-uml.md`](diagrams/serverClasses-uml.md),
+- UI: [`diagrams/uiClasses-uml.md`](diagrams/uiClasses-uml.md),
+- klient: [`diagrams/clientClasses-uml.md`](diagrams/clientClasses-uml.md).
 
 ## Uwagi
 
