@@ -53,7 +53,11 @@ checkers/
     ├── logicClasses-uml.md
     ├── serverClasses-uml.md
     ├── clientClasses-uml.md
-    └── uiClasses-uml.md
+    ├── uiClasses-uml.md
+    ├── gameSessionState-uml.md
+    ├── gameRoomState-uml.md
+    ├── clientState-uml.md
+    └── logicState-uml.md
 ```
 
 ## Kompilacja
@@ -174,7 +178,11 @@ Diagramy UML (Mermaid):
 - logika: [`diagrams/logicClasses-uml.md`](diagrams/logicClasses-uml.md),
 - serwer: [`diagrams/serverClasses-uml.md`](diagrams/serverClasses-uml.md),
 - UI: [`diagrams/uiClasses-uml.md`](diagrams/uiClasses-uml.md),
-- klient: [`diagrams/clientClasses-uml.md`](diagrams/clientClasses-uml.md).
+- klient: [`diagrams/clientClasses-uml.md`](diagrams/clientClasses-uml.md),
+- tury gry: [`diagrams/gameSessionState-uml.md`](diagrams/gameSessionState-uml.md),
+- stan pokoju serwerowego: [`diagrams/gameRoomState-uml.md`](diagrams/gameRoomState-uml.md),
+- stan połączenia klienta: [`diagrams/clientState-uml.md`](diagrams/clientState-uml.md),
+- logika gry: [`diagrams/logicState-uml.md`](diagrams/logicState-uml.md).
 
 ## Uwagi
 
