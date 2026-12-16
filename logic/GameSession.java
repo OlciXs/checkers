@@ -3,7 +3,7 @@ package logic;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-// Subject we wzorcu Observer
+// Facede, subject we wzorcu Observer
 public class GameSession {
 
     private final RulesValidator validator = new RulesValidator();

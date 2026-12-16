@@ -22,7 +22,7 @@ classDiagram
 
     GameClient ..> ConsoleView : wyświetla stan i komunikaty
     GameClient ..> Board : dekoduje STATE
-    GameClient ..> Socket : łączy się (host:5000)
+    GameClient ..> Socket : łączy się z portem 5000
     Socket ..> GameServer : TCP
 
     note for GameClient "wątek czytający STATE + wątek czytający stdin; wysyła MOVE"
