@@ -35,7 +35,7 @@ public class Moves
                 Vector<Integer> path = new Vector<>();
                 path.add(row);
                 path.add(col);
-                //collectCaptures(work, row, col, player, path, captures);
+                collectCaptures(work, row, col, player, path, captures);
             }
         }
 
@@ -65,6 +65,60 @@ public class Moves
     private void collectCaptures(Board b, int row, int col, boolean player, Vector<Integer> path, Vector<int[]> out)
     {
         boolean canContinue = false;
+
+        for (int dr = -1; dr <= 1; dr += 2) {
+            for (int dc = -1; dc <= 1; dc += 2) {
+
+                int midRow = row + dr;
+                int midCol = col + dc;
+                int toRow = row + 2 * dr;
+                int toCol = col + 2 * dc;
+
+                if (!inside(toRow, toCol)) continue;
+
+                Field from = b.getField(row, col);
+                Field middle = b.getField(midRow, midCol);
+                Field to = b.getField(toRow, toCol);
+
+                if (from == null || from.isEmpty()) continue;
+                if (from.getPiece().getColor() != player) continue;
+                if (middle == null || middle.isEmpty()) continue;
+                if (middle.getPiece().getColor() == player) continue;
+                if (to == null || !to.isEmpty()) continue;
+
+                Piece moving = from.getPiece();
+                Piece captured = middle.getPiece();
+
+                // skok na kopii planszy
+                from.setPiece(null);
+                middle.setPiece(null);
+                to.setPiece(moving);
+
+                path.add(toRow);
+                path.add(toCol);
+
+                collectCaptures(b, toRow, toCol, player, path, out);
+
+                // cofnij skok
+                path.remove(path.size() - 1);
+                path.remove(path.size() - 1);
+
+                to.setPiece(null);
+                middle.setPiece(captured);
+                from.setPiece(moving);
+
+                canContinue = true;
+            }
+        }
+
+        // zapis zakończonych sekwencji
+        if (!canContinue && path.size() > 2) {
+            int[] move = new int[path.size()];
+            for (int i = 0; i < path.size(); i++) {
+                move[i] = path.get(i);
+            }
+            out.add(move);
+        }
     }
 
     private Vector<int[]> simpleMoves(boolean player)
