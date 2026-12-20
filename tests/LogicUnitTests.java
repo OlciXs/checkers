@@ -88,9 +88,9 @@ public class LogicUnitTests {
             check(decoded.getField(0, 1) == null, "jasne pole powinno pozostac null");
         });
 
-        run("MoveValidator: poprawne formaty A3-B4 i a3-b4", () -> {
-            int[] uppercase = MoveValidator.validate("A3-B4");
-            int[] lowercase = MoveValidator.validate("a3-b4");
+        run("MoveParser: poprawne formaty A3-B4 i a3-b4", () -> {
+            int[] uppercase = MoveParser.parse("A3-B4");
+            int[] lowercase = MoveParser.parse("a3-b4");
             check(uppercase[0] == 2 && uppercase[1] == 0
                     && uppercase[2] == 3 && uppercase[3] == 1,
                     "A3-B4 powinno zostac zamienione na {2, 0, 3, 1}");
@@ -99,10 +99,10 @@ public class LogicUnitTests {
                     "a3-b4 powinno dawac te same wspolrzedne co A3-B4");
         });
 
-        run("MoveValidator: bledne formaty", () -> {
-            expectError(ErrorType.INVALID_FORMAT, () -> MoveValidator.validate("A3B4"));
-            expectError(ErrorType.INVALID_FORMAT, () -> MoveValidator.validate("I9-J10"));
-            expectError(ErrorType.INVALID_FORMAT, () -> MoveValidator.validate(null));
+        run("MoveParser: bledne formaty", () -> {
+            expectError(ErrorType.INVALID_FORMAT, () -> MoveParser.parse("A3B4"));
+            expectError(ErrorType.INVALID_FORMAT, () -> MoveParser.parse("I9-J10"));
+            expectError(ErrorType.INVALID_FORMAT, () -> MoveParser.parse(null));
         });
 
         System.out.println();
