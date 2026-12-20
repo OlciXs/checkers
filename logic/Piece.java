@@ -20,4 +20,9 @@ public class Piece
     {
         return this.type;
     }
+
+    public void promote()
+    {
+        this.type = true;   // true -> dama
+    }
 }

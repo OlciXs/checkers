@@ -8,7 +8,9 @@ public enum ErrorType {
     TARGET_OCCUPIED("Pole docelowe jest zajete."),
     WRONG_DIRECTION("Zwykly pionek nie moze isc do tylu."),
     NOTHING_TO_CAPTURE("Nie ma tam pionka przeciwnika do zbicia."),
-    ILLEGAL_MOVE("Niedozwolony ruch.");
+    ILLEGAL_MOVE("Niedozwolony ruch."),
+    YOUR_PIECE("Chcesz zbic swojego pionka."),
+    TWO_PIECES("Na drodze sa dwa pionki przeciwnika.");
 
     private final String message;       // rozwinięcie błędu dla gracza
 

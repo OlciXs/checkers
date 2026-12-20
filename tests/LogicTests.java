@@ -45,6 +45,11 @@ public class LogicTests {
         throw new AssertionError("oczekiwano wyjatku " + expected + ", a go nie bylo");
     }
 
+    // Zamienia pionek stojacy na (row, col) w dame
+    static void makeKing(int row, int col) {
+        board.getField(row, col).getPiece().promote();
+    }
+
     // ---------- testy ----------
 
     public static void main(String[] args) {
@@ -166,6 +171,99 @@ public class LogicTests {
         // validateCapture dla ruchu o 1 pole -> ILLEGAL_MOVE.
         run("validateCapture: ruch o 1 pole -> ILLEGAL_MOVE", () ->
             expectError(ErrorType.ILLEGAL_MOVE, () -> validator.validateCapture(2, 0, 3, 1, WHITE)));
+
+
+                // AWANS NA DAME
+
+        // Pelna sekwencja z gry: c3-d4, f6-e5, d4-f6(bicie), d6-c5, g3-h4, c7-d6, h2-g3, d8-c7, f6-d8(bicie na ostatni rzad).
+        run("awans: sekwencja z gry konczy sie dama na d8", () -> {
+            validator.validateMove(2, 2, 3, 3, WHITE);   // c3-d4
+            validator.validateMove(5, 5, 4, 4, BLACK);   // f6-e5
+            validator.validateMove(3, 3, 5, 5, WHITE);   // d4-f6 (bicie)
+            validator.validateMove(5, 3, 4, 2, BLACK);   // d6-c5
+            validator.validateMove(2, 6, 3, 7, WHITE);   // g3-h4
+            validator.validateMove(6, 2, 5, 3, BLACK);   // c7-d6
+            validator.validateMove(1, 7, 2, 6, WHITE);   // h2-g3
+            validator.validateMove(7, 3, 6, 2, BLACK);   // d8-c7
+            validator.validateMove(5, 5, 7, 3, WHITE);   // f6-d8 (bicie + awans)
+            check(board.getField(6, 4).isEmpty(), "e7 powinno byc zbite");
+            check(board.getField(7, 3).getPiece().getType(), "na d8 powinna byc dama");
+        });
+
+        // Zwykly ruch na ostatni rzad tez awansuje.
+        run("awans: zwykly ruch bialego na rzad 7", () -> {
+            board.capture(7, 3);
+            board.capture(6, 2);
+            board.move(2, 0, 6, 2);                       // bialy pionek "teleportem" na (6,2)
+            validator.validateMove(6, 2, 7, 3, WHITE);
+            check(board.getField(7, 3).getPiece().getType(), "bialy powinien awansowac");
+        });
+
+        // Czarny awansuje na rzedzie 0.
+        run("awans: czarny na rzad 0", () -> {
+            board.capture(1, 1);
+            board.capture(0, 0);
+            board.move(5, 1, 1, 1);                       // czarny pionek na (1,1)
+            validator.validateMove(1, 1, 0, 0, BLACK);
+            check(board.getField(0, 0).getPiece().getType(), "czarny powinien awansowac");
+        });
+
+        // Ruch w srodku planszy nie awansuje.
+        run("awans: brak awansu w srodku planszy", () -> {
+            validator.validateMove(2, 0, 3, 1, WHITE);
+            check(!board.getField(3, 1).getPiece().getType(), "to nadal zwykly pionek");
+        });
+
+        // DAMA
+
+        // Dama jedzie o kilka pol po pustej przekatnej.
+        run("dama: ruch o kilka pol", () -> {
+            makeKing(2, 2);
+            check(validator.validateMove(2, 2, 4, 4, WHITE), "ruch powinien sie udac");
+            check(board.getField(2, 2).isEmpty(), "zrodlo puste");
+            check(board.getField(4, 4).getPiece().getType(), "dama nadal jest dama");
+        });
+
+        // Dama moze isc do tylu.
+        run("dama: ruch do tylu", () -> {
+            board.move(2, 2, 4, 4);
+            makeKing(4, 4);
+            check(validator.validateMove(4, 4, 3, 3, WHITE), "ruch do tylu powinien sie udac");
+            check(!board.getField(3, 3).isEmpty(), "dama na (3,3)");
+        });
+
+        // Dama nie po przekatnej -> ILLEGAL_MOVE.
+        run("dama: nie po przekatnej -> ILLEGAL_MOVE", () -> {
+            makeKing(2, 2);
+            expectError(ErrorType.ILLEGAL_MOVE, () -> validator.validateMove(2, 2, 4, 2, WHITE));
+        });
+
+        // Wlasny pionek na drodze -> YOUR_PIECE.
+        run("dama: wlasny pionek na drodze -> YOUR_PIECE", () -> {
+            board.capture(0, 0);                          // zwolnij cel
+            makeKing(2, 2);                               // na drodze stoi bialy (1,1)
+            expectError(ErrorType.YOUR_PIECE, () -> validator.validateMove(2, 2, 0, 0, WHITE));
+        });
+
+        // Bicie z dystansu: jeden czarny na drodze, dama laduje 2 pola za nim.
+        run("dama: bicie z dystansu", () -> {
+            board.capture(6, 6);
+            board.capture(7, 7);
+            makeKing(2, 2);
+            check(validator.validateMove(2, 2, 7, 7, WHITE), "bicie powinno sie udac");
+            check(board.getField(5, 5).isEmpty(), "zbity pionek powinien zniknac");
+            check(board.getField(2, 2).isEmpty(), "zrodlo puste");
+            check(board.getField(7, 7).getPiece().getType(), "dama na (7,7)");
+        });
+
+        // Dwa pionki przeciwnika na drodze -> TWO_PIECES, nic sie nie zmienia.
+        run("dama: dwa pionki na drodze -> TWO_PIECES", () -> {
+            board.capture(7, 7);                          // (5,5) i (6,6) zostaja czarne
+            makeKing(2, 2);
+            expectError(ErrorType.TWO_PIECES, () -> validator.validateMove(2, 2, 7, 7, WHITE));
+            check(!board.getField(5, 5).isEmpty(), "pionek (5,5) nie moze zniknac");
+            check(!board.getField(2, 2).isEmpty(), "dama zostaje na miejscu");
+        });
 
         System.out.println();
         System.out.println("Zaliczone: " + passed + ", niezaliczone: " + failed);
