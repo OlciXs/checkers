@@ -2,26 +2,37 @@ package ui;
 
 import logic.Board;
 import logic.Field;
+import logic.Moves;
 import logic.Piece;
 
 import java.awt.BorderLayout;
 import java.awt.Button;
+import java.awt.Color;
 import java.awt.EventQueue;
 import java.awt.Font;
 import java.awt.Frame;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.awt.Label;
 import java.awt.Panel;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.lang.reflect.InvocationTargetException;
 import java.util.function.Consumer;
+import java.util.Vector;
 
 public class AwtView implements GameView {
+    private static final Color PURPLE = new Color(111, 66, 193);
+    private static final Color LEGAL_MOVE = new Color(76, 175, 80);
     private final Button[][] squares = new Button[8][8];
+    private final Vector<int[]> legalMoves = new Vector<>();
     private Label status;
     private Board board;
     private String playerColor;
+    private String currentTurn;
+    private boolean myTurn;
     private int selectedRow = -1;
     private int selectedCol = -1;
 
@@ -39,32 +50,46 @@ public class AwtView implements GameView {
     private void createWindow(Consumer<String> moveHandler, Runnable closeHandler) {
         Frame window = new Frame("Warcaby");
         window.setLayout(new BorderLayout());
+        window.setBackground(PURPLE);
         window.setSize(640, 660);
         window.setLocationRelativeTo(null);
 
         status = new Label("Połączono z serwerem.", Label.CENTER);
+        status.setBackground(PURPLE);
+        status.setForeground(Color.WHITE);
         window.add(status, BorderLayout.NORTH);
 
-        Panel boardPanel = new Panel(new GridLayout(9, 9));
-        boardPanel.add(new Label("", Label.CENTER));
+        Panel boardPanel = new Panel(new GridLayout(9, 9, 2, 2));
+        boardPanel.setBackground(Color.BLACK);
+        boardPanel.add(axisLabel(""));
         for (int col = 0; col < 8; col++) {
-            boardPanel.add(new Label(String.valueOf((char) ('A' + col)), Label.CENTER));
+            boardPanel.add(axisLabel(String.valueOf((char) ('A' + col))));
         }
 
         for (int visualRow = 0; visualRow < 8; visualRow++) {
             int boardVisualRow = visualRow;
             int row = 7 - visualRow;
-            boardPanel.add(new Label(String.valueOf(row + 1), Label.CENTER));
+            boardPanel.add(axisLabel(String.valueOf(row + 1)));
             for (int col = 0; col < 8; col++) {
                 int boardCol = col;
-                Button square = new Button((row + col) % 2 == 0 ? "■" : "□");
+                boolean blackSquare = (row + col) % 2 == 0;
+                Button square = new Button(" ");
                 square.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 22));
+                setSquareColors(square, blackSquare, false);
                 square.addActionListener(event -> handleSquare(boardVisualRow, boardCol, moveHandler));
                 squares[visualRow][col] = square;
                 boardPanel.add(square);
             }
         }
-        window.add(boardPanel, BorderLayout.CENTER);
+        Panel boardBorder = new Panel(new GridBagLayout());
+        boardBorder.setBackground(Color.BLACK);
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.fill = GridBagConstraints.BOTH;
+        constraints.weightx = 1;
+        constraints.weighty = 1;
+        constraints.insets = new Insets(2, 2, 2, 2);
+        boardBorder.add(boardPanel, constraints);
+        window.add(boardBorder, BorderLayout.CENTER);
 
         window.addWindowListener(new WindowAdapter() {
             @Override
@@ -80,13 +105,11 @@ public class AwtView implements GameView {
     public void render(Board board, String turn) {
         EventQueue.invokeLater(() -> {
             this.board = board;
+            currentTurn = turn;
             selectedRow = -1;
             selectedCol = -1;
-            for (int visualRow = 0; visualRow < 8; visualRow++) {
-                for (int col = 0; col < 8; col++) {
-                    refreshSquare(visualRow, col);
-                }
-            }
+            refreshLegalMoves();
+            refreshSquares();
             setStatus("Gra trwa. Tura: " + turn);
         });
     }
@@ -96,6 +119,7 @@ public class AwtView implements GameView {
         EventQueue.invokeLater(() -> {
             if (message.startsWith("Jesteś: ")) {
                 playerColor = message.substring("Jesteś: ".length());
+                refreshLegalMoves();
                 setStatus("Czekasz na przeciwnika...");
             } else if (message.equals("WAITING")) {
                 setStatus("Czekasz na przeciwnika...");
@@ -114,54 +138,122 @@ public class AwtView implements GameView {
             setStatus("Oczekiwanie na planszę z serwera.");
             return;
         }
-
-        int row = 7 - visualRow;
-        Field field = board.getField(row, col);
-
-        if (selectedRow < 0 || (field != null && !field.isEmpty())) {
-            if (field == null || field.isEmpty()) {
-                setStatus("Kliknij pole z pionkiem.");
-                return;
-            }
-            if (selectedRow >= 0) {
-                refreshSquare(selectedRow, selectedCol);
-            }
-            selectedRow = visualRow;
-            selectedCol = col;
-            refreshSquare(selectedRow, selectedCol);
-            setStatus("Wybrano " + coordinate(visualRow, col) + ". Kliknij pole docelowe.");
+        if (!myTurn) {
+            setStatus("Poczekaj na swoją turę.");
             return;
         }
 
-        if (field == null) {
-            setStatus("To jasne pole. Wybierz ciemne pole.");
+        int row = 7 - visualRow;
+        Field field = board.getField(row, col);
+        boolean ownPiece = field != null
+                && !field.isEmpty()
+                && field.getPiece().getColor() == playerColor.equals("czarne");
+
+        if (selectedRow < 0 || ownPiece) {
+            if (!ownPiece) {
+                setStatus("Kliknij pole ze swoim pionkiem.");
+                return;
+            }
+            selectedRow = visualRow;
+            selectedCol = col;
+            refreshSquares();
+            String message = hasLegalMoveFrom(visualRow, col)
+                    ? "Kliknij zielone pole docelowe."
+                    : "Ten pionek nie ma legalnych ruchów.";
+            setStatus("Wybrano " + coordinate(visualRow, col) + ". " + message);
+            return;
+        }
+
+        if (!isLegalDestination(selectedRow, selectedCol, visualRow, col)) {
+            setStatus("Nielegalny cel. Wybierz zielone pole.");
             return;
         }
 
         String move = coordinate(selectedRow, selectedCol) + "-" + coordinate(visualRow, col);
-        int fromRow = selectedRow;
-        int fromCol = selectedCol;
         selectedRow = -1;
         selectedCol = -1;
-        refreshSquare(fromRow, fromCol);
+        refreshSquares();
         setStatus("Wysyłam ruch " + move + "...");
         moveHandler.accept(move);
     }
 
+    private void refreshLegalMoves() {
+        legalMoves.clear();
+        myTurn = board != null
+                && playerColor != null
+                && currentTurn != null
+                && currentTurn.equals(playerColor.equals("czarne") ? "Czarne" : "Białe");
+        if (myTurn) {
+            legalMoves.addAll(new Moves(board).legalMoves(playerColor.equals("czarne")));
+        }
+    }
+
+    private void refreshSquares() {
+        for (int visualRow = 0; visualRow < 8; visualRow++) {
+            for (int col = 0; col < 8; col++) {
+                refreshSquare(visualRow, col);
+            }
+        }
+    }
+
+    private boolean hasLegalMoveFrom(int visualRow, int col) {
+        int row = 7 - visualRow;
+        for (int[] move : legalMoves) {
+            if (move[0] == row && move[1] == col) return true;
+        }
+        return false;
+    }
+
+    private boolean isLegalDestination(int fromVisualRow, int fromCol, int toVisualRow, int toCol) {
+        int fromRow = 7 - fromVisualRow;
+        int toRow = 7 - toVisualRow;
+        for (int[] move : legalMoves) {
+            if (move.length >= 4
+                    && move[0] == fromRow && move[1] == fromCol
+                    && move[2] == toRow && move[3] == toCol) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isAnyLegalDestination(int visualRow, int col) {
+        int row = 7 - visualRow;
+        for (int[] move : legalMoves) {
+            if (move.length >= 4 && move[2] == row && move[3] == col) return true;
+        }
+        return false;
+    }
+
     private void refreshSquare(int visualRow, int col) {
         int row = 7 - visualRow;
+        Field field = board.getField(row, col);
         Button square = squares[visualRow][col];
         square.setLabel(String.valueOf(symbolAt(board, row, col)));
+        boolean highlighted = isAnyLegalDestination(visualRow, col);
+        setSquareColors(square, field != null, highlighted);
     }
 
     private char symbolAt(Board board, int row, int col) {
         Field field = board.getField(row, col);
-        if (field == null) return '□';
-        if (field.isEmpty()) return '■';
+        if (field == null || field.isEmpty()) return ' ';
 
         Piece piece = field.getPiece();
         char symbol = piece.getColor() ? 'c' : 'b';
         return piece.getType() ? Character.toUpperCase(symbol) : symbol;
+    }
+
+    private Label axisLabel(String text) {
+        Label label = new Label(text, Label.CENTER);
+        label.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 14));
+        label.setBackground(PURPLE);
+        label.setForeground(Color.WHITE);
+        return label;
+    }
+
+    private void setSquareColors(Button square, boolean blackSquare, boolean highlighted) {
+        square.setBackground(highlighted ? LEGAL_MOVE : blackSquare ? Color.BLACK : Color.WHITE);
+        square.setForeground(highlighted || !blackSquare ? Color.BLACK : Color.WHITE);
     }
 
     private String coordinate(int visualRow, int col) {
