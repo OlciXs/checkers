@@ -28,11 +28,17 @@ public class Board
         return this.fields[row][col];
     }
 
+    private void promoteIfNeeded(int row, int col, boolean turn) {
+        // białe (false) idą w dół indeksów do wiersza 7, czarne (true) do wiersza 0
+        if (row == (turn ? 0 : 7)) this.getField(row, col).getPiece().promote();
+    }
+
     public void move(int fromRow, int fromCol, int toRow, int toCol)
     {
         Field from = this.fields[fromRow][fromCol];
         Field to   = this.fields[toRow][toCol];
-
+        
+        promoteIfNeeded(toRow, toCol, from.getPiece().getColor());
 
         to.setPiece(from.getPiece());
         from.setPiece(null);
