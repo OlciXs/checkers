@@ -12,8 +12,8 @@ public class Main {
         try (Scanner scanner = new Scanner(System.in)) {
             while (scanner.hasNextLine()) {
                 try {
-                    int[] c = MoveValidator.validate(scanner.nextLine());
-                    game.applyMove(c[0], c[1], c[2], c[3]);
+                    int[] path = MoveParser.parse(scanner.nextLine());
+                    game.applyMove(path);
                 } catch (GameException e) {
                     view.showMessage(e.getMessage());
                     continue;

@@ -48,8 +48,7 @@ public class AwtView implements GameView {
     private String playerColor;
     private String currentTurn;
     private boolean myTurn;
-    private int selectedRow = -1;
-    private int selectedCol = -1;
+    private int[] selectedPath;
 
     public AwtView(Consumer<String> moveHandler, Runnable closeHandler) {
         try {
@@ -122,8 +121,7 @@ public class AwtView implements GameView {
             }
             this.board = board;
             currentTurn = turn;
-            selectedRow = -1;
-            selectedCol = -1;
+            selectedPath = null;
             refreshLegalMoves();
             refreshSquares();
             updateTurnLabel();
@@ -331,32 +329,56 @@ public class AwtView implements GameView {
                 && !field.isEmpty()
                 && field.getPiece().getColor() == playerColor.equals("czarne");
 
-        if (selectedRow < 0 || ownPiece) {
+        if (selectedPath == null || ownPiece) {
+            selectedPath = null;
             if (!ownPiece) {
                 setStatus("Kliknij pole ze swoim pionkiem.");
+                refreshSquares();
                 return;
             }
-            selectedRow = visualRow;
-            selectedCol = col;
+            if (!hasLegalMoveFrom(row, col)) {
+                refreshSquares();
+                setStatus("Ten pionek nie ma legalnych ruchów.");
+                return;
+            }
+            selectedPath = new int[] { row, col };
             refreshSquares();
-            String message = hasLegalMoveFrom(visualRow, col)
-                    ? "Kliknij zielone pole docelowe."
-                    : "Ten pionek nie ma legalnych ruchów.";
-            setStatus("Wybrano " + coordinate(visualRow, col) + ". " + message);
+            setStatus("Wybrano " + boardCoordinate(row, col) + ". Kliknij zielone pole docelowe.");
             return;
         }
 
-        if (!isLegalDestination(selectedRow, selectedCol, visualRow, col)) {
+        int[] candidate = new int[selectedPath.length + 2];
+        System.arraycopy(selectedPath, 0, candidate, 0, selectedPath.length);
+        candidate[selectedPath.length] = row;
+        candidate[selectedPath.length + 1] = col;
+
+        boolean matchingPrefix = false;
+        int[] completeMove = null;
+        for (int[] move : legalMoves) {
+            if (!startsWith(move, candidate)) continue;
+            matchingPrefix = true;
+            if (move.length == candidate.length) {
+                completeMove = move;
+            }
+        }
+
+        if (!matchingPrefix) {
             setStatus("Nielegalny cel. Wybierz zielone pole.");
             return;
         }
 
-        String move = coordinate(selectedRow, selectedCol) + "-" + coordinate(visualRow, col);
-        selectedRow = -1;
-        selectedCol = -1;
+        if (completeMove != null) {
+            String move = pathToText(completeMove);
+            selectedPath = null;
+            refreshSquares();
+            setStatus("Wysyłam ruch " + move + "...");
+            moveHandler.accept(move);
+            return;
+        }
+
+        selectedPath = candidate;
         refreshSquares();
-        setStatus("Wysyłam ruch " + move + "...");
-        moveHandler.accept(move);
+        setStatus("Kontynuuj bicie. Kliknij kolejne zielone pole.");
     }
 
     private void refreshLegalMoves() {
@@ -378,31 +400,39 @@ public class AwtView implements GameView {
         }
     }
 
-    private boolean hasLegalMoveFrom(int visualRow, int col) {
-        int row = 7 - visualRow;
+    private boolean hasLegalMoveFrom(int row, int col) {
         for (int[] move : legalMoves) {
             if (move[0] == row && move[1] == col) return true;
         }
         return false;
     }
 
-    private boolean isLegalDestination(int fromVisualRow, int fromCol, int toVisualRow, int toCol) {
-        int fromRow = 7 - fromVisualRow;
-        int toRow = 7 - toVisualRow;
-        for (int[] move : legalMoves) {
-            if (move.length >= 4
-                    && move[0] == fromRow && move[1] == fromCol
-                    && move[2] == toRow && move[3] == toCol) {
-                return true;
-            }
+    private boolean startsWith(int[] move, int[] prefix) {
+        if (move.length < prefix.length) return false;
+        for (int i = 0; i < prefix.length; i++) {
+            if (move[i] != prefix[i]) return false;
         }
-        return false;
+        return true;
     }
 
-    private boolean isAnyLegalDestination(int visualRow, int col) {
-        int row = 7 - visualRow;
+    private boolean isHighlightedDestination(int row, int col) {
+        if (selectedPath == null) {
+            for (int[] move : legalMoves) {
+                if (move.length >= 4 && move[2] == row && move[3] == col) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        int nextIndex = selectedPath.length;
         for (int[] move : legalMoves) {
-            if (move.length >= 4 && move[2] == row && move[3] == col) return true;
+            if (move.length > nextIndex + 1
+                    && startsWith(move, selectedPath)
+                    && move[nextIndex] == row
+                    && move[nextIndex + 1] == col) {
+                return true;
+            }
         }
         return false;
     }
@@ -412,7 +442,7 @@ public class AwtView implements GameView {
         Field field = board.getField(row, col);
         Button square = squares[visualRow][col];
         square.setLabel(String.valueOf(symbolAt(board, row, col)));
-        boolean highlighted = isAnyLegalDestination(visualRow, col);
+        boolean highlighted = isHighlightedDestination(row, col);
         setSquareColors(square, field != null, highlighted);
     }
 
@@ -438,8 +468,17 @@ public class AwtView implements GameView {
         square.setForeground(highlighted || !blackSquare ? Color.BLACK : Color.WHITE);
     }
 
-    private String coordinate(int visualRow, int col) {
-        return String.valueOf((char) ('A' + col)) + (8 - visualRow);
+    private String boardCoordinate(int row, int col) {
+        return String.valueOf((char) ('A' + col)) + (row + 1);
+    }
+
+    private String pathToText(int[] path) {
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < path.length; i += 2) {
+            if (i > 0) text.append('-');
+            text.append(boardCoordinate(path[i], path[i + 1]));
+        }
+        return text.toString();
     }
 
     private void setStatus(String message) {

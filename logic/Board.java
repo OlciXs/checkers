@@ -37,11 +37,12 @@ public class Board
     {
         Field from = this.fields[fromRow][fromCol];
         Field to   = this.fields[toRow][toCol];
-        
-        promoteIfNeeded(toRow, toCol, from.getPiece().getColor());
+        Piece piece = from.getPiece();
 
-        to.setPiece(from.getPiece());
+        to.setPiece(piece);
         from.setPiece(null);
+
+        promoteIfNeeded(toRow, toCol, piece.getColor());
     }
 
     public void capture(int row, int col)

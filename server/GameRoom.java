@@ -43,8 +43,8 @@ public class GameRoom implements GameListener
 
         try
         {
-            int[] c = MoveValidator.validate(moveText);
-            game.applyMove(c[0], c[1], c[2], c[3]);
+            int[] path = MoveParser.parse(moveText);
+            game.applyMove(path);
         } catch (GameException e) {
             from.send("ERROR " + e.getMessage());
         }

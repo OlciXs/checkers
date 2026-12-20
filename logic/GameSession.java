@@ -19,11 +19,16 @@ public class GameSession {
 
     public void applyMove(int fromRow, int fromColumn, int toRow, int toColumn) throws GameException
     {
+        applyMove(new int[] { fromRow, fromColumn, toRow, toColumn });
+    }
+
+    public void applyMove(int[] path) throws GameException
+    {
         Board board;
         boolean currentTurn;
 
         synchronized (this) {
-            validator.validateMove(fromRow, fromColumn, toRow, toColumn, turn);
+            validator.validateMove(path, turn);
             turn = !turn;                    // zmiana tury
             board = validator.getBoard();
             currentTurn = turn;
