@@ -18,7 +18,7 @@ public class GameClient {
             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
             GameView view = consoleMode
                     ? new ConsoleView()
-                    : new AwtView(() -> closeSocket(socket));
+                    : new AwtView(move -> out.println("MOVE " + move), () -> closeSocket(socket));
 
             Thread reader = new Thread(() -> {
                 try {
