@@ -3,17 +3,22 @@ import java.io.*;
 import java.net.Socket;
 import java.util.Scanner;
 import logic.Board;
+import ui.AwtView;
 import ui.ConsoleView;
+import ui.GameView;
 
 public class GameClient {
     public static void main(String[] args) throws IOException {
-        String host = args.length > 0 ? args[0] : "localhost";
+        boolean consoleMode = args.length > 0 && args[args.length - 1].equals("--console"); //jak pzy gameclient damu --console to widok konsolowy, w przeciwnym razie AWT
+        String host = args.length > 0 && !args[0].equals("--console") ? args[0] : "localhost";
         int port = 5000;
 
         try (Socket socket = new Socket(host, port)) {
             BufferedReader in  = new BufferedReader(new InputStreamReader(socket.getInputStream()));
             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-            ConsoleView view = new ConsoleView();
+            GameView view = consoleMode
+                    ? new ConsoleView()
+                    : new AwtView(() -> closeSocket(socket));
 
             Thread reader = new Thread(() -> {
                 try {
@@ -36,11 +41,27 @@ public class GameClient {
             });
             reader.start();
 
-            Scanner scanner = new Scanner(System.in);
-            while (scanner.hasNextLine()) {
-                String move = scanner.nextLine().trim();
-                if (!move.isEmpty()) out.println("MOVE " + move);
+            if (consoleMode) {
+                Scanner scanner = new Scanner(System.in);
+                while (scanner.hasNextLine()) {
+                    String move = scanner.nextLine().trim();
+                    if (!move.isEmpty()) out.println("MOVE " + move);
+                }
+            } else {
+                try {
+                    reader.join();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
             }
+        }
+    }
+
+    private static void closeSocket(Socket socket) {
+        try {
+            socket.close();
+        } catch (IOException e) {
+            System.err.println("Nie udało się zamknąć połączenia: " + e.getMessage());
         }
     }
 }
