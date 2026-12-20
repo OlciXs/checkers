@@ -8,6 +8,7 @@ import logic.Piece;
 import java.awt.BorderLayout;
 import java.awt.Button;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.EventQueue;
 import java.awt.Font;
 import java.awt.Frame;
@@ -17,18 +18,32 @@ import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Label;
 import java.awt.Panel;
+import java.awt.TextArea;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
 import java.lang.reflect.InvocationTargetException;
 import java.util.function.Consumer;
 import java.util.Vector;
 
 public class AwtView implements GameView {
     private static final Color PURPLE = new Color(111, 66, 193);
+    private static final Color PANEL_BACKGROUND = new Color(35, 29, 48);
+    private static final Color CARD_BACKGROUND = new Color(48, 40, 63);
+    private static final Color MUTED_TEXT = new Color(190, 181, 207);
+    private static final Color ACCENT = new Color(196, 170, 255);
     private static final Color LEGAL_MOVE = new Color(76, 175, 80);
     private final Button[][] squares = new Button[8][8];
     private final Vector<int[]> legalMoves = new Vector<>();
-    private Label status;
+    private final Deque<String[]> moveHistory = new ArrayDeque<>();
+    private final Label[] moveLabels = new Label[10];
+    private final Label[] movePlayers = new Label[10];
+    private Label playerLabel;
+    private Label turnLabel;
+    private TextArea messages;
     private Board board;
     private String playerColor;
     private String currentTurn;
@@ -51,13 +66,8 @@ public class AwtView implements GameView {
         Frame window = new Frame("Warcaby");
         window.setLayout(new BorderLayout());
         window.setBackground(PURPLE);
-        window.setSize(640, 660);
+        window.setSize(1040, 760);
         window.setLocationRelativeTo(null);
-
-        status = new Label("Połączono z serwerem.", Label.CENTER);
-        status.setBackground(PURPLE);
-        status.setForeground(Color.WHITE);
-        window.add(status, BorderLayout.NORTH);
 
         Panel boardPanel = new Panel(new GridLayout(9, 9, 2, 2));
         boardPanel.setBackground(Color.BLACK);
@@ -91,6 +101,9 @@ public class AwtView implements GameView {
         boardBorder.add(boardPanel, constraints);
         window.add(boardBorder, BorderLayout.CENTER);
 
+        Panel infoPanel = createInfoPanel();
+        window.add(infoPanel, BorderLayout.EAST);
+
         window.addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent event) {
@@ -104,13 +117,18 @@ public class AwtView implements GameView {
     @Override
     public void render(Board board, String turn) {
         EventQueue.invokeLater(() -> {
+            if (this.board != null && currentTurn != null) {
+                recordLatestMove(this.board, board, currentTurn);
+            }
             this.board = board;
             currentTurn = turn;
             selectedRow = -1;
             selectedCol = -1;
             refreshLegalMoves();
             refreshSquares();
-            setStatus("Gra trwa. Tura: " + turn);
+            updateTurnLabel();
+            refreshMoveHistory();
+            setStatus("Gra trwa.");
         });
     }
 
@@ -120,6 +138,7 @@ public class AwtView implements GameView {
             if (message.startsWith("Jesteś: ")) {
                 playerColor = message.substring("Jesteś: ".length());
                 refreshLegalMoves();
+                playerLabel.setText(playerColor.toUpperCase());
                 setStatus("Czekasz na przeciwnika...");
             } else if (message.equals("WAITING")) {
                 setStatus("Czekasz na przeciwnika...");
@@ -131,6 +150,169 @@ public class AwtView implements GameView {
                 setStatus(message.replace('\n', ' ').trim());
             }
         });
+    }
+
+    private Panel createInfoPanel() {
+        Panel infoPanel = new Panel(new GridBagLayout());
+        infoPanel.setBackground(PANEL_BACKGROUND);
+        infoPanel.setPreferredSize(new Dimension(290, 0));
+
+        Panel content = new Panel(new GridBagLayout());
+        content.setBackground(PANEL_BACKGROUND);
+        GridBagConstraints row = new GridBagConstraints();
+        row.gridx = 0;
+        row.fill = GridBagConstraints.HORIZONTAL;
+        row.weightx = 1;
+        row.insets = new Insets(8, 14, 8, 14);
+
+        Panel playerCard = new Panel(new GridLayout(2, 1, 0, 5));
+        playerCard.setBackground(CARD_BACKGROUND);
+        Label playerCaption = sectionLabel("TWÓJ KOLOR");
+        playerLabel = new Label("ŁĄCZENIE", Label.CENTER);
+        playerLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 28));
+        playerLabel.setForeground(ACCENT);
+        playerCard.add(playerCaption);
+        playerCard.add(playerLabel);
+        content.add(playerCard, row);
+
+        Panel turnCard = new Panel(new GridLayout(2, 1, 0, 5));
+        turnCard.setBackground(CARD_BACKGROUND);
+        turnCard.add(sectionLabel("TERAZ GRA"));
+        turnLabel = new Label("Oczekiwanie na grę", Label.CENTER);
+        turnLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 18));
+        turnLabel.setForeground(Color.WHITE);
+        turnCard.add(turnLabel);
+        row.gridy = 1;
+        content.add(turnCard, row);
+
+        Panel divider = new Panel();
+        divider.setBackground(new Color(91, 78, 111));
+        divider.setPreferredSize(new Dimension(0, 1));
+        row.gridy = 2;
+        row.insets = new Insets(8, 14, 4, 14);
+        content.add(divider, row);
+
+        Label historyTitle = new Label("OSTATNIE RUCHY", Label.LEFT);
+        historyTitle.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 14));
+        historyTitle.setForeground(Color.WHITE);
+        row.gridy = 3;
+        row.insets = new Insets(15, 14, 2, 14);
+        content.add(historyTitle, row);
+
+        Panel historyPanel = new Panel(new GridLayout(10, 1, 0, 3));
+        historyPanel.setBackground(PANEL_BACKGROUND);
+        for (int i = 0; i < moveLabels.length; i++) {
+            Panel moveRow = new Panel(new BorderLayout(8, 0));
+            moveRow.setBackground(CARD_BACKGROUND);
+            moveLabels[i] = new Label("-");
+            moveLabels[i].setFont(new Font(Font.MONOSPACED, Font.BOLD, 13));
+            moveLabels[i].setForeground(Color.WHITE);
+            movePlayers[i] = new Label(" ");
+            movePlayers[i].setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 11));
+            movePlayers[i].setForeground(MUTED_TEXT);
+            moveRow.add(moveLabels[i], BorderLayout.WEST);
+            moveRow.add(movePlayers[i], BorderLayout.EAST);
+            historyPanel.add(moveRow);
+        }
+        row.gridy = 4;
+        row.weighty = 1;
+        row.fill = GridBagConstraints.BOTH;
+        row.insets = new Insets(2, 14, 8, 14);
+        content.add(historyPanel, row);
+
+        Label messageTitle = new Label("KOMUNIKATY", Label.LEFT);
+        messageTitle.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 12));
+        messageTitle.setForeground(MUTED_TEXT);
+        row.gridy = 5;
+        row.weighty = 0;
+        row.fill = GridBagConstraints.HORIZONTAL;
+        row.insets = new Insets(6, 14, 2, 14);
+        content.add(messageTitle, row);
+
+        messages = new TextArea("Połączono z serwerem.", 3, 20, TextArea.SCROLLBARS_NONE);
+        messages.setEditable(false);
+        messages.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+        messages.setBackground(CARD_BACKGROUND);
+        messages.setForeground(MUTED_TEXT);
+        row.gridy = 6;
+        row.insets = new Insets(2, 14, 14, 14);
+        content.add(messages, row);
+
+        GridBagConstraints outer = new GridBagConstraints();
+        outer.fill = GridBagConstraints.BOTH;
+        outer.weightx = 1;
+        outer.weighty = 1;
+        infoPanel.add(content, outer);
+        return infoPanel;
+    }
+
+    private Label sectionLabel(String text) {
+        Label label = new Label(text, Label.CENTER);
+        label.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
+        label.setForeground(MUTED_TEXT);
+        return label;
+    }
+
+    private void updateTurnLabel() {
+        if (turnLabel == null) return;
+        boolean isMyTurn = playerColor != null
+                && currentTurn.equals(playerColor.equals("czarne") ? "Czarne" : "Białe");
+        turnLabel.setText(currentTurn + (isMyTurn ? " · Twoja tura" : " · ruch przeciwnika"));
+        turnLabel.setForeground(isMyTurn ? ACCENT : Color.WHITE);
+    }
+
+    private void recordLatestMove(Board previous, Board next, String mover) {
+        List<int[]> origins = new ArrayList<>();
+        List<int[]> destinations = new ArrayList<>();
+        boolean movingBlack = mover.equals("Czarne");
+
+        for (int row = 0; row < 8; row++) {
+            for (int col = 0; col < 8; col++) {
+                Field before = previous.getField(row, col);
+                Field after = next.getField(row, col);
+                boolean hadPiece = before != null && !before.isEmpty();
+                boolean hasPiece = after != null && !after.isEmpty();
+                if (hadPiece && !hasPiece && before.getPiece().getColor() == movingBlack) {
+                    origins.add(new int[]{row, col});
+                } else if (!hadPiece && hasPiece && after.getPiece().getColor() == movingBlack) {
+                    destinations.add(new int[]{row, col});
+                }
+            }
+        }
+
+        for (int[] origin : origins) {
+            for (int[] destination : destinations) {
+                int rowDistance = Math.abs(origin[0] - destination[0]);
+                int colDistance = Math.abs(origin[1] - destination[1]);
+                if (rowDistance == colDistance && rowDistance > 0 && rowDistance <= 2) {
+                    moveHistory.addFirst(new String[]{
+                            coordinateForBoard(origin[0], origin[1]) + "-"
+                                    + coordinateForBoard(destination[0], destination[1]),
+                            mover
+                    });
+                    while (moveHistory.size() > 10) moveHistory.removeLast();
+                    return;
+                }
+            }
+        }
+    }
+
+    private String coordinateForBoard(int row, int col) {
+        return String.valueOf((char) ('A' + col)) + (row + 1);
+    }
+
+    private void refreshMoveHistory() {
+        int index = 0;
+        for (String[] move : moveHistory) {
+            moveLabels[index].setText(move[0]);
+            movePlayers[index].setText(move[1]);
+            index++;
+        }
+        while (index < moveLabels.length) {
+            moveLabels[index].setText("—");
+            movePlayers[index].setText("");
+            index++;
+        }
     }
 
     private void handleSquare(int visualRow, int col, Consumer<String> moveHandler) {
@@ -261,7 +443,6 @@ public class AwtView implements GameView {
     }
 
     private void setStatus(String message) {
-        String prefix = playerColor == null ? "" : "Jesteś: " + playerColor + ". ";
-        status.setText(prefix + message);
+        messages.setText(message);
     }
 }
