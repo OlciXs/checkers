@@ -8,12 +8,31 @@ public class GameRoom implements GameListener
 {
     private final GameSession game = new GameSession();
     private final List<ClientHandler> players = new CopyOnWriteArrayList<>();
+    private final BotPlayer bot;
 
     public GameRoom() {
+        this(null);
+    }
+
+    public GameRoom(BotPlayer bot) {
+        this.bot = bot;
         game.addListener(this);     // Observer: pokój nasłuchuje zmian stanu gry
     }
 
     public synchronized void join(ClientHandler h) {
+        if (bot != null) {
+            if (!players.isEmpty()) { h.send("ERROR Gra jest pelna."); return; }
+
+            h.setColor(!bot.getColor()); // człowiek gra kolorem przeciwnym do bota
+            h.send("COLOR " + (h.getColor() ? "black" : "white"));
+            players.add(h);
+
+            broadcast("START");
+            broadcastState();
+            makeBotMoveIfNeeded(); // bot może zaczynać, jeśli gra białymi
+            return;
+        }
+
         boolean whiteTaken = false, blackTaken = false;
         for (ClientHandler p : players) {
             if (p.getColor()) blackTaken = true;
@@ -33,7 +52,7 @@ public class GameRoom implements GameListener
             from.send("ERROR Nie jesteś w grze.");
             return;
         }
-        if (players.size() < 2) { from.send("ERROR Poczekaj na drugiego gracza."); return; }
+        if (bot == null && players.size() < 2) { from.send("ERROR Poczekaj na drugiego gracza."); return; }
 
         if (from.getColor() != game.getTurn())
         {
@@ -54,6 +73,23 @@ public class GameRoom implements GameListener
     @Override
     public void onStateChanged(Board board, boolean turn) {
         broadcast("STATE " + (turn ? "black" : "white") + " " + board.encode());
+        makeBotMoveIfNeeded();
+    }
+
+    private synchronized void makeBotMoveIfNeeded() {
+        if (bot == null || game.getTurn() != bot.getColor()) return;
+
+        int[] path = bot.chooseMove(game.getBoard());
+        if (path == null) {
+            // koniec gry!
+            return;
+        }
+
+        try {
+            game.applyMove(path);
+        } catch (GameException e) {
+            broadcast("ERROR Bot: " + e.getMessage());
+        }
     }
 
     public synchronized void leave(ClientHandler h) {
