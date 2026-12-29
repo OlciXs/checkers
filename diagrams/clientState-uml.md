@@ -2,14 +2,20 @@
 stateDiagram-v2
     [*] --> Rozlaczenie
 
-    Rozlaczenie --> Polaczono: socket połączony
-    Polaczono --> OczekiwanieNaPrzeciwnika: serwer wysyła WAITING
-    Polaczono --> Gra: serwer wysyła START
+    Rozlaczenie --> Polaczono: Socket polaczony
+    Polaczono --> OczekiwanieNaPrzeciwnika: WAITING
+    Polaczono --> Gra: START
+    OczekiwanieNaPrzeciwnika --> Gra: START
 
-    OczekiwanieNaPrzeciwnika --> Gra: serwer wysyła START
-    Gra --> Gra: serwer wysyła STATE
-    Gra --> Gra: serwer wysyła komunikat ERROR
-    OczekiwanieNaPrzeciwnika --> Rozlaczenie: utrata połączenia
-    Gra --> Rozlaczenie: EOF lub błąd IO
-    Polaczono --> Rozlaczenie: EOF lub błąd IO
+    Gra --> Gra: STATE / odswierz plansze i tura
+    Gra --> Gra: ERROR / wyswietl komunikat
+    Gra --> Gra: COLOR / zapamietaj kolor
+    Gra --> Gra: MOVE / GUI lub Scanner wysyla MOVE
+    Gra --> Wynik: RESULT WIN / LOSS / DRAW
+    Gra --> Wynik: poddanie przez przycisk RESIGN
+
+    Wynik --> Rozlaczenie: zamkniecie okna lub EOF
+    Gra --> Rozlaczenie: EOF lub blad IO
+    Polaczono --> Rozlaczenie: EOF lub blad IO
+    OczekiwanieNaPrzeciwnika --> Rozlaczenie: utrata polaczenia
 ```

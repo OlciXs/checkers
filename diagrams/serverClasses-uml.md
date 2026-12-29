@@ -22,13 +22,27 @@ classDiagram
         <<Observer>>
         -GameSession game
         -List~ClientHandler~ players
+        -BotPlayer bot
+        -Boolean resignationWinner
         +GameRoom()
+        +GameRoom(BotPlayer bot)
         +join(ClientHandler h) void
         +handleMove(ClientHandler from, String moveText) void
+        +handleResign(ClientHandler from) void
         +onStateChanged(Board board, boolean turn) void
         +leave(ClientHandler h) void
         -broadcastState() void
         -broadcast(String m) void
+        -broadcastResult(GameStatus status, boolean turn) void
+        -makeBotMoveIfNeeded() void
+    }
+
+    class BotPlayer {
+        -boolean color
+        -Random random
+        +BotPlayer(boolean color)
+        +getColor() boolean
+        +chooseMove(Board board) int[]
     }
 
     class GameListener {
@@ -39,38 +53,40 @@ classDiagram
     class GameSession {
         +getBoard() Board
         +getTurn() boolean
-        +turnName() String
-        +addListener(GameListener listener) void
-        +removeListener(GameListener listener) void
-        +applyMove(int fromRow, int fromColumn, int toRow, int toColumn) void
+        +getStatus() GameStatus
+        +applyMove(int[] path) void
+        +endGame(boolean draw) void
     }
 
     class Board {
         +encode() String
     }
 
-    class MoveValidator {
-        +validate(String text)$ int[]
+    class MoveParser {
+        +parse(String text)$ int[]
     }
 
     class GameException
+    class GameStatus
     class Socket
     class Thread
 
     Thread <|-- ClientHandler
-    GameListener <|.. GameRoom
-    GameSession o-- "0..*" GameListener : powiadamia
+    GameListener <|.. GameRoom : implementuje
     GameServer ..> GameRoom : tworzy jeden pokój
-    GameServer ..> ClientHandler : uruchamia dla połączeń
+    GameServer ..> BotPlayer : --bot
+    GameServer ..> ClientHandler : uruchamia dla polaczen
     GameRoom *-- GameSession : game
     GameRoom o-- "0..2" ClientHandler : players
-    ClientHandler --> GameRoom : obsługuje
+    GameRoom --> BotPlayer : bot
+    ClientHandler --> GameRoom : komendy i opuszczenie
     ClientHandler --> Socket : socket
-    GameRoom ..> MoveValidator : parsuje ruch
-    GameRoom ..> GameException : obsługuje błąd ruchu
-    GameRoom ..> Board : rozgłasza stan
+    GameRoom ..> MoveParser : parsuje ruch
+    GameRoom ..> GameException : obsluguje blad
+    GameRoom ..> Board : rozglasza stan
+    GameRoom ..> GameStatus : oblicza wynik
 
-    note for GameServer "port 5000, jeden GameRoom"
-    note for GameRoom "handleMove() odrzuca klientów spoza pokoju; onStateChanged() rozgłasza STATE; leave() informuje pozostałego gracza"
-    note for ClientHandler "jeden wątek na klienta; czyta MOVE"
+    note for GameServer "Port 5000; --bot wybiera tryb człowiek kontra bot"
+    note for GameRoom "Wlasciciel stanu: COLOR, WAITING, START, STATE, RESULT, ERROR"
+    note for ClientHandler "MOVE <sciezka>, RESIGN oraz wykrycie rozlaczenia"
 ```

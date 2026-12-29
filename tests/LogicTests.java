@@ -50,6 +50,14 @@ public class LogicTests {
         board.getField(row, col).getPiece().promote();
     }
 
+    static void clearDarkSquares() {
+        for (int row = 0; row < 8; row++) {
+            for (int col = row % 2; col < 8; col += 2) {
+                board.getField(row, col).setPiece(null);
+            }
+        }
+    }
+
     // ---------- testy ----------
 
     public static void main(String[] args) {
@@ -175,35 +183,36 @@ public class LogicTests {
 
                 // AWANS NA DAME
 
-        // Pelna sekwencja z gry: c3-d4, f6-e5, d4-f6(bicie), d6-c5, g3-h4, c7-d6, h2-g3, d8-c7, f6-d8(bicie na ostatni rzad).
-        run("awans: sekwencja z gry konczy sie dama na d8", () -> {
-            validator.validateMove(2, 2, 3, 3, WHITE);   // c3-d4
-            validator.validateMove(5, 5, 4, 4, BLACK);   // f6-e5
-            validator.validateMove(3, 3, 5, 5, WHITE);   // d4-f6 (bicie)
-            validator.validateMove(5, 3, 4, 2, BLACK);   // d6-c5
-            validator.validateMove(2, 6, 3, 7, WHITE);   // g3-h4
-            validator.validateMove(6, 2, 5, 3, BLACK);   // c7-d6
-            validator.validateMove(1, 7, 2, 6, WHITE);   // h2-g3
-            validator.validateMove(7, 3, 6, 2, BLACK);   // d8-c7
-            validator.validateMove(5, 5, 7, 3, WHITE);   // f6-d8 (bicie + awans)
-            check(board.getField(6, 4).isEmpty(), "e7 powinno byc zbite");
-            check(board.getField(7, 3).getPiece().getType(), "na d8 powinna byc dama");
+        // Bicie pionkiem bialym na ostatnim rzedzie powinno go promowac.
+        run("awans: bicie bialego na ostatnim rzedzie", () -> {
+            Piece white = board.getField(2, 2).getPiece();
+            Piece black = board.getField(5, 5).getPiece();
+            clearDarkSquares();
+            board.getField(5, 5).setPiece(white);
+            board.getField(6, 4).setPiece(black);
+
+            validator.validateMove(5, 5, 7, 3, WHITE);
+
+            check(board.getField(6, 4).isEmpty(), "zbity czarny pionek powinien zniknac");
+            check(board.getField(7, 3).getPiece().getType(), "bialy pionek powinien awansowac");
         });
 
         // Zwykly ruch na ostatni rzad tez awansuje.
         run("awans: zwykly ruch bialego na rzad 7", () -> {
-            board.capture(7, 3);
-            board.capture(6, 2);
-            board.move(2, 0, 6, 2);                       // bialy pionek "teleportem" na (6,2)
+            Piece white = board.getField(2, 0).getPiece();
+            clearDarkSquares();
+            board.getField(6, 2).setPiece(white);
+
             validator.validateMove(6, 2, 7, 3, WHITE);
             check(board.getField(7, 3).getPiece().getType(), "bialy powinien awansowac");
         });
 
         // Czarny awansuje na rzedzie 0.
         run("awans: czarny na rzad 0", () -> {
-            board.capture(1, 1);
-            board.capture(0, 0);
-            board.move(5, 1, 1, 1);                       // czarny pionek na (1,1)
+            Piece black = board.getField(5, 1).getPiece();
+            clearDarkSquares();
+            board.getField(1, 1).setPiece(black);
+
             validator.validateMove(1, 1, 0, 0, BLACK);
             check(board.getField(0, 0).getPiece().getType(), "czarny powinien awansowac");
         });

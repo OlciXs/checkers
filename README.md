@@ -25,9 +25,8 @@ szkieletem **bota serwerowego**.
   8. **damka** — ruch o dowolną liczbę pól po przekątnej, bicie z odległości,
   9. **koniec gry** — brak pionów / brak legalnego ruchu / poddanie oraz remis
      po 15 kolejnych ruchach damy bez bicia i ruchu pionem albo po 3× tym samym
-     układzie planszy — **jeszcze niezaimplementowane**.
-- bot po stronie serwera — przygotowany szkielet `BotPlayer`; właściwe losowanie
-  legalnego ruchu w `BotPlayer.chooseMove(...)` jest oznaczone jako `TODO`.
+     układzie planszy,
+- bot po stronie serwera losuje jeden z legalnych ruchów gracza botowego.
 
 ## Wymagania
 
@@ -58,7 +57,7 @@ checkers/
 │   ├── GameServer.java       # nasłuchuje na porcie 5000
 │   ├── GameRoom.java         # pokój gry (autorytatywny stan) + Observer
 │   ├── ClientHandler.java    # wątek obsługi jednego klienta
-│   └── BotPlayer.java        # szkielet bota serwerowego
+│   └── BotPlayer.java        # losowy wybór legalnego ruchu bota
 ├── client/
 │   └── GameClient.java       # klient GUI lub konsolowy (--console)
 ├── tests/
@@ -142,9 +141,8 @@ Klient:
 java -cp out client.GameClient
 ```
 
-W tym trybie człowiek gra białymi, a bot czarnymi. Bot nie wykona jednak ruchu,
-dopóki `BotPlayer.chooseMove(...)` zwraca `null`; po implementacji tej metody
-ruchy bota będą wykonywane automatycznie przez `GameRoom`.
+W tym trybie człowiek gra białymi, a bot czarnymi. `GameRoom` automatycznie
+wykonuje ruchy bota po każdym stanie gry wymagającym ruchu czarnych.
 
 ## Ruch
 
@@ -172,6 +170,7 @@ Klient → serwer:
 ```
 MOVE A3-B4
 MOVE A3-C5-E7
+RESIGN
 ```
 
 Serwer → klient:
@@ -182,6 +181,9 @@ WAITING                # czekamy na drugiego gracza
 START                  # gra się rozpoczęła
 STATE white <64 znaki> # czyja tura + zakodowana plansza
 ERROR <komunikat>      # np. "To nie Twoja tura."
+RESULT WIN             # zwycięstwo lokalnego gracza
+RESULT LOSS            # porażka lokalnego gracza
+RESULT DRAW            # remis
 ```
 
 Kodowanie planszy (64 znaki, wiersz 8 → 1, kolumna A → H):
@@ -196,7 +198,8 @@ Kodowanie planszy (64 znaki, wiersz 8 → 1, kolumna A → H):
 
 Litery są spójne z UI: `b` = białe, `c` = czarne.
 
-Obecnie protokół nie ma jeszcze komend poddania ani remisu — jest to część punktu 9.
+Po poddaniu klient wysyła `RESIGN`. Serwer rozsyła `RESULT WIN`, `RESULT LOSS`
+albo `RESULT DRAW` w zależności od zakończenia partii.
 
 ## Testy
 
@@ -253,17 +256,11 @@ Diagramy UML (Mermaid):
   i gracz jest usuwany z pokoju.
 - Ruchy od klientów spoza pokoju (np. trzeciego gracza) są odrzucane komunikatem
   `ERROR Nie jesteś w grze.`.
-- `BotPlayer.chooseMove(...)` jest celowo pozostawiony jako szkielet z `TODO`;
-  po jego implementacji `GameRoom` automatycznie wykona ruch bota.
+- Bot losowo wybiera ruch spośród legalnych ruchów zwracanych przez `Moves`.
 
 ## Znane ograniczenia (stan iteracji 2)
 
-- punkt 9 nie jest jeszcze zaimplementowany: brak wykrywania końca gry,
-  poddania, remisów i blokowania dalszych ruchów po zakończeniu partii,
-- bot ma przygotowany szkielet, ale nie wybiera jeszcze ruchu,
 - brak resetu planszy po wyjściu obu graczy — nowa para kontynuuje starą partię,
-- diagramy UML w `diagrams/` częściowo opisują jeszcze iterację 1
-  (m.in. starą nazwę `MoveValidator`) i wymagają aktualizacji.
 
 ## Autorzy
 

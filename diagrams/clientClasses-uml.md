@@ -4,15 +4,35 @@ classDiagram
 
     class GameClient {
         +main(String[] args)$ void
+        -closeSocket(Socket socket)$ void
     }
 
-    class ConsoleView {
+    class GameView {
+        <<interface>>
         +render(Board board, String turn) void
         +showMessage(String msg) void
     }
 
+    class ConsoleView {
+        -PrintStream out
+        +render(Board board, String turn) void
+        +showMessage(String msg) void
+    }
+
+    class AwtView {
+        -Board board
+        -String playerColor
+        -Vector~int[]~ legalMoves
+        +AwtView(Consumer~String~ moveHandler, Runnable closeHandler)
+        +render(Board board, String turn) void
+        +showMessage(String msg) void
+        -handleSquare(...) void
+        -refreshLegalMoves() void
+    }
+
     class Board {
-        +decode(String encoded)$ Board
+        +decode(String s)$ Board
+        +encode() String
     }
 
     class Socket
@@ -20,10 +40,17 @@ classDiagram
         <<remote>>
     }
 
-    GameClient ..> ConsoleView : wyświetla stan i komunikaty
+    GameView <|.. ConsoleView
+    GameView <|.. AwtView
+    GameClient ..> GameView : tworzy wg trybu
+    GameClient ..> ConsoleView : --console
+    GameClient ..> AwtView : domyslnie GUI
     GameClient ..> Board : dekoduje STATE
-    GameClient ..> Socket : łączy się z portem 5000
-    Socket ..> GameServer : TCP
+    GameClient ..> Socket : TCP port 5000
+    Socket ..> GameServer : polaczenie
+    ConsoleView ..> Board : wyswietla
+    AwtView ..> Board : plansza i ruchy
 
-    note for GameClient "wątek czytający STATE + wątek czytający stdin; wysyła MOVE"
+    note for GameClient "Watek czyta protokol; konsola czyta Scanner, GUI wysyla akcje"
+    note for AwtView "Podswietla legalne ruchy i buduje sciezki wielokrotnego bicia"
 ```

@@ -27,6 +27,14 @@ public class LogicUnitTests {
         if (!condition) throw new AssertionError(message);
     }
 
+    static void clearDarkSquares(Board board) {
+        for (int row = 0; row < 8; row++) {
+            for (int col = row % 2; col < 8; col += 2) {
+                board.getField(row, col).setPiece(null);
+            }
+        }
+    }
+
     static void expectError(ErrorType expected, TestBody body) throws Exception {
         try {
             body.run();
@@ -75,6 +83,106 @@ public class LogicUnitTests {
             session.endGame(true);
             check(session.getStatus() == GameStatus.DRAW, "status powinien oznaczac remis");
             check(notifications[0] == 1, "zmiana statusu powinna powiadomic listenera");
+        });
+
+        run("GameSession: poddanie konczy gre wynikiem FINISHED", () -> {
+            GameSession session = new GameSession();
+            session.endGame(false);
+
+            check(session.getStatus() == GameStatus.FINISHED, "poddanie powinno ustawic FINISHED");
+            check(session.isGameOver(), "poddanie powinno zakonczyc sesje");
+            expectError(ErrorType.GAME_OVER, () -> session.applyMove(2, 0, 3, 1));
+        });
+
+        run("GameSession: brak pionow przeciwnika konczy ruch jako FINISHED", () -> {
+            GameSession session = new GameSession();
+            Board board = session.getBoard();
+            Piece white = board.getField(2, 2).getPiece();
+            Piece black = board.getField(5, 5).getPiece();
+            clearDarkSquares(board);
+            board.getField(2, 2).setPiece(white);
+            board.getField(3, 3).setPiece(black);
+
+            session.applyMove(new int[] { 2, 2, 4, 4 });
+
+            check(session.getStatus() == GameStatus.FINISHED,
+                    "po zbiciu ostatniego pionka przeciwnika status powinien byc FINISHED");
+            check(session.getTurn() == BLACK, "ruch bialych powinien pozostawic kolej czarnych");
+        });
+
+        run("GameSession: brak legalnego ruchu przeciwnika konczy jako FINISHED", () -> {
+            GameSession session = new GameSession();
+            Board board = session.getBoard();
+            Piece white = board.getField(2, 0).getPiece();
+            Piece black = board.getField(5, 7).getPiece();
+            clearDarkSquares(board);
+            board.getField(2, 0).setPiece(white);
+            board.getField(0, 0).setPiece(black);
+
+            session.applyMove(2, 0, 3, 1);
+
+            check(session.getStatus() == GameStatus.FINISHED,
+                    "zablokowany przeciwnik powinien zakonczyc gre");
+        });
+
+        run("GameSession: 15 cichych ruchow damy konczy jako DRAW", () -> {
+            GameSession session = new GameSession();
+            Board board = session.getBoard();
+            Piece white = board.getField(2, 2).getPiece();
+            Piece black = board.getField(5, 5).getPiece();
+            clearDarkSquares(board);
+            white.promote();
+            black.promote();
+            board.getField(0, 0).setPiece(white);
+            board.getField(7, 5).setPiece(black);
+
+            int[][] whitePositions = {
+                    {0, 0}, {1, 1}, {0, 2}, {1, 3}, {0, 4},
+                    {1, 5}, {0, 6}, {1, 7}, {2, 6}
+            };
+
+            for (int i = 1; i < whitePositions.length
+                    && session.getStatus() == GameStatus.ONGOING; i++) {
+                int[] fromW = whitePositions[i - 1];
+                int[] toW = whitePositions[i];
+                session.applyMove(fromW[0], fromW[1], toW[0], toW[1]);
+
+                if (session.getStatus() == GameStatus.ONGOING) {
+                    int blackRow = board.getField(7, 5).isEmpty() ? 6 : 7;
+                    int blackCol = blackRow == 7 ? 5 : 4;
+                    int nextRow = blackRow == 7 ? 6 : 7;
+                    int nextCol = blackRow == 7 ? 4 : 5;
+                    session.applyMove(blackRow, blackCol, nextRow, nextCol);
+                }
+            }
+
+            check(session.getStatus() == GameStatus.DRAW,
+                    "15 cichych ruchow damy powinno ustawic DRAW");
+        });
+
+        run("GameSession: trzy powtorzenia pozycji koncza jako DRAW", () -> {
+            GameSession session = new GameSession();
+            Board board = session.getBoard();
+            Piece white = board.getField(2, 2).getPiece();
+            Piece black = board.getField(5, 5).getPiece();
+            clearDarkSquares(board);
+            white.promote();
+            black.promote();
+            board.getField(0, 0).setPiece(white);
+            board.getField(7, 5).setPiece(black);
+
+            for (int cycle = 0; cycle < 3 && session.getStatus() == GameStatus.ONGOING; cycle++) {
+                session.applyMove(0, 0, 1, 1);
+                if (session.getStatus() != GameStatus.ONGOING) break;
+                session.applyMove(7, 5, 6, 4);
+                if (session.getStatus() != GameStatus.ONGOING) break;
+                session.applyMove(1, 1, 0, 0);
+                if (session.getStatus() != GameStatus.ONGOING) break;
+                session.applyMove(6, 4, 7, 5);
+            }
+
+            check(session.getStatus() == GameStatus.DRAW,
+                    "trzecie powtorzenie pozycji powinno ustawic DRAW");
         });
 
         run("Board: encode/decode round-trip", () -> {
