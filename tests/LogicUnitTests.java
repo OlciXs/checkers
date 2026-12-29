@@ -67,6 +67,16 @@ public class LogicUnitTests {
             check(notifications[0] == 1, "bledny ruch nie powinien powiadomic listenera");
         });
 
+        run("GameSession: remis powiadamia listenera", () -> {
+            GameSession session = new GameSession();
+            int[] notifications = { 0 };
+            session.addListener((board, turn) -> notifications[0]++);
+
+            session.endGame(true);
+            check(session.getStatus() == GameStatus.DRAW, "status powinien oznaczac remis");
+            check(notifications[0] == 1, "zmiana statusu powinna powiadomic listenera");
+        });
+
         run("Board: encode/decode round-trip", () -> {
             Board board = new RulesValidator().getBoard();
             String encoded = board.encode();

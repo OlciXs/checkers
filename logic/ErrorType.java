@@ -10,7 +10,8 @@ public enum ErrorType {
     NOTHING_TO_CAPTURE("Nie ma tam pionka przeciwnika do zbicia."),
     ILLEGAL_MOVE("Niedozwolony ruch."),
     YOUR_PIECE("Chcesz zbic swojego pionka."),
-    TWO_PIECES("Na drodze sa dwa pionki przeciwnika.");
+    TWO_PIECES("Na drodze sa dwa pionki przeciwnika."),
+    GAME_OVER("Partia jest juz zakonczona.");
 
     private final String message;       // rozwinięcie błędu dla gracza
 

@@ -23,6 +23,7 @@ public class ClientHandler extends Thread {
                 {
                 line = line.trim();
                 if (line.startsWith("MOVE ")) room.handleMove(this, line.substring(5).trim());
+                else if (line.equals("RESIGN")) room.handleResign(this);
                 }
             }
         catch (IOException ignored) { }

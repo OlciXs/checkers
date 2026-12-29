@@ -9,6 +9,7 @@ public class GameRoom implements GameListener
     private final GameSession game = new GameSession();
     private final List<ClientHandler> players = new CopyOnWriteArrayList<>();
     private final BotPlayer bot;
+    private Boolean resignationWinner;
 
     public GameRoom() {
         this(null);
@@ -69,11 +70,39 @@ public class GameRoom implements GameListener
         }
     }
 
+    public synchronized void handleResign(ClientHandler from) {
+        if (!players.contains(from) || game.getStatus() != GameStatus.ONGOING) return;
+        if (bot == null && players.size() < 2) {
+            from.send("ERROR Poczekaj na drugiego gracza.");
+            return;
+        }
+
+        resignationWinner = !from.getColor();
+        game.endGame(false);
+    }
+
     // Observer: reagujemy na zmianę stanu gry i rozgłaszamy ją do klientów.
     @Override
     public void onStateChanged(Board board, boolean turn) {
         broadcast("STATE " + (turn ? "black" : "white") + " " + board.encode());
+        GameStatus status = game.getStatus();
+        if (status != GameStatus.ONGOING) {
+            broadcastResult(status, turn);
+            return;
+        }
         makeBotMoveIfNeeded();
+    }
+
+    private void broadcastResult(GameStatus status, boolean turn) {
+        if (status == GameStatus.DRAW) {
+            broadcast("RESULT DRAW");
+            return;
+        }
+
+        boolean winner = resignationWinner == null ? !turn : resignationWinner;
+        for (ClientHandler player : players) {
+            player.send("RESULT " + (player.getColor() == winner ? "WIN" : "LOSS"));
+        }
     }
 
     private synchronized void makeBotMoveIfNeeded() {

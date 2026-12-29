@@ -21,6 +21,7 @@ import java.awt.Panel;
 import java.awt.TextArea;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import javax.swing.JOptionPane;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -44,10 +45,12 @@ public class AwtView implements GameView {
     private Label playerLabel;
     private Label turnLabel;
     private TextArea messages;
+    private Button resignButton;
     private Board board;
     private String playerColor;
     private String currentTurn;
     private boolean myTurn;
+    private boolean resultPopupShown;
     private int[] selectedPath;
 
     public AwtView(Consumer<String> moveHandler, Runnable closeHandler) {
@@ -100,7 +103,7 @@ public class AwtView implements GameView {
         boardBorder.add(boardPanel, constraints);
         window.add(boardBorder, BorderLayout.CENTER);
 
-        Panel infoPanel = createInfoPanel();
+        Panel infoPanel = createInfoPanel(moveHandler);
         window.add(infoPanel, BorderLayout.EAST);
 
         window.addWindowListener(new WindowAdapter() {
@@ -142,6 +145,13 @@ public class AwtView implements GameView {
                 setStatus("Czekasz na przeciwnika...");
             } else if (message.equals("START")) {
                 setStatus("Gra się rozpoczęła.");
+                resignButton.setEnabled(true);
+            } else if (message.equals("RESULT DRAW")) {
+                showGameResult("Remis.");
+            } else if (message.equals("RESULT WIN")) {
+                showGameResult("Wygrana!");
+            } else if (message.equals("RESULT LOSS")) {
+                showGameResult("Przegrana.");
             } else if (message.startsWith("Twój przeciwnik wyszedł")) {
                 setStatus("Przeciwnik wyszedł. Czekasz na nowego gracza.");
             } else {
@@ -150,7 +160,7 @@ public class AwtView implements GameView {
         });
     }
 
-    private Panel createInfoPanel() {
+    private Panel createInfoPanel(Consumer<String> moveHandler) {
         Panel infoPanel = new Panel(new GridBagLayout());
         infoPanel.setBackground(PANEL_BACKGROUND);
         infoPanel.setPreferredSize(new Dimension(290, 0));
@@ -235,6 +245,18 @@ public class AwtView implements GameView {
         row.gridy = 6;
         row.insets = new Insets(2, 14, 14, 14);
         content.add(messages, row);
+
+        resignButton = new Button("Przyznaj się do porażki");
+        resignButton.setEnabled(false);
+        resignButton.addActionListener(event -> {
+            if (resultPopupShown) return;
+            resignButton.setEnabled(false);
+            moveHandler.accept("RESIGN");
+            showGameResult("Przegrana.");
+        });
+        row.gridy = 7;
+        row.insets = new Insets(2, 14, 14, 14);
+        content.add(resignButton, row);
 
         GridBagConstraints outer = new GridBagConstraints();
         outer.fill = GridBagConstraints.BOTH;
@@ -483,5 +505,13 @@ public class AwtView implements GameView {
 
     private void setStatus(String message) {
         messages.setText(message);
+    }
+
+    private void showGameResult(String result) {
+        if (resultPopupShown) return;
+        resultPopupShown = true;
+        resignButton.setEnabled(false);
+        setStatus(result);
+        JOptionPane.showMessageDialog(null, result, "Koniec gry", JOptionPane.INFORMATION_MESSAGE);
     }
 }
